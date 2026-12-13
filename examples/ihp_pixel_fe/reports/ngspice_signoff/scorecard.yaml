@@ -1,10 +1,10 @@
 schema_version: 1
-invocation: 20261116-115212_pixel_fe_run
-created: '2026-11-16T12:58:41Z'
+invocation: 20261213-221255_pixel_fe_run
+created: '2026-12-13T22:34:24Z'
 project: ihp_pixel_fe
 design:
   name: pixel_fe
-  design_hash: 997cbb43f28c
+  design_hash: 2a1f5926d7f1
   parameters:
     temperature: 27.0
     vdd: 1.2
@@ -12,6 +12,7 @@ design:
     ikrum: 5.0e-09
     idisc: 1.0e-06
     itrim: 6.000000000000001e-09
+    cbias: 2.2000000000000002e-13
     vcasc: 0.5
     vfbk_e: 0.4
     vfbk_h: 0.8
@@ -30,20 +31,18 @@ design:
     tstop: 3.0000000000000004e-07
 provenance:
   engine: ngspice
-  git_commit: a2d491e
+  git_commit: 8392fdb
   git_dirty: true
-  n_simulated: 15496
-  wall_s: 3989.099355
-  started_at: '2026-11-16T11:52:12.339064+00:00'
-  finished_at: '2026-11-16T12:58:41.438438+00:00'
-  filter:
-    profile: signoff
-verdict: FAIL
+  n_simulated: 15365
+  wall_s: 1288.751063
+  started_at: '2026-12-13T22:12:55.289343+00:00'
+  finished_at: '2026-12-13T22:34:24.040491+00:00'
+verdict: PASS
 counts:
   total: 29
-  passed: 17
-  failed: 1
-  not_evaluated: 1
+  passed: 19
+  failed: 0
+  not_evaluated: 0
   not_usable: 0
   info: 10
 checks:
@@ -54,8 +53,10 @@ checks:
   unit: A
   informative: false
   requires: []
+  n_points: 2
+  n_bad: 0
   status: PASS
-  value: 4.199932703515887e-06
+  value: 4.199932707190565e-06
   display_value: 4.20 uA
   limit: < 8 uA
   margin_pct: 47.5
@@ -70,6 +71,8 @@ checks:
   unit: ''
   informative: false
   requires: []
+  n_points: 2
+  n_bad: 0
   status: PASS
   value: 1.0
   display_value: '1.00'
@@ -88,6 +91,8 @@ checks:
   unit: ''
   informative: false
   requires: []
+  n_points: 2
+  n_bad: 0
   status: PASS
   value: 0.0
   display_value: '0.00'
@@ -106,6 +111,8 @@ checks:
   unit: ''
   informative: false
   requires: []
+  n_points: 2
+  n_bad: 0
   status: PASS
   value: 1.0
   display_value: '1.00'
@@ -113,7 +120,7 @@ checks:
   margin_pct: 100.0
   worst_condition:
     corner: tt
-    polarity: h
+    polarity: e
     energy_keV: 40.0
     threshold_keV: 30.0
   reason: ''
@@ -124,9 +131,11 @@ checks:
   unit: V/e
   informative: true
   requires: []
+  n_points: 2
+  n_bad: 0
   status: INFO
-  value: 3.178888405132527e-05
-  display_value: 31.79 uV/e
+  value: 3.18268312168388e-05
+  display_value: 31.83 uV/e
   limit: ''
   margin_pct: null
   worst_condition:
@@ -140,9 +149,11 @@ checks:
   unit: V
   informative: true
   requires: []
+  n_points: 10
+  n_bad: 0
   status: INFO
-  value: 0.37218531909700914
-  display_value: 372.19 mV
+  value: 0.3724074438448188
+  display_value: 372.41 mV
   limit: ''
   margin_pct: null
   worst_condition:
@@ -157,11 +168,13 @@ checks:
   unit: ''
   informative: false
   requires: []
+  n_points: 2
+  n_bad: 0
   status: PASS
-  value: 0.06835805600373757
+  value: 0.0677211004550331
   display_value: '0.07'
   limit: < 0.1
-  margin_pct: 31.6
+  margin_pct: 32.3
   worst_condition:
     corner: tt
     polarity: h
@@ -173,6 +186,8 @@ checks:
   unit: s
   informative: true
   requires: []
+  n_points: 2
+  n_bad: 0
   status: INFO
   value: 3.1736000000000053e-08
   display_value: 31.74 ns
@@ -189,11 +204,13 @@ checks:
   unit: eV
   informative: false
   requires: []
+  n_points: 4
+  n_bad: 0
   status: PASS
-  value: 406.3497725645204
-  display_value: 406.35 eV
+  value: 384.40523335511824
+  display_value: 384.41 eV
   limit: < 500 eV
-  margin_pct: 18.7
+  margin_pct: 23.1
   worst_condition:
     corner: tt
     cdet: 1.0e-13
@@ -206,9 +223,11 @@ checks:
   unit: s
   informative: true
   requires: []
+  n_points: 16
+  n_bad: 0
   status: INFO
-  value: 6.955277762288965e-07
-  display_value: 695.53 ns
+  value: 6.958764841016911e-07
+  display_value: 695.88 ns
   limit: ''
   margin_pct: null
   worst_condition:
@@ -223,9 +242,11 @@ checks:
   unit: s
   informative: false
   requires: []
+  n_points: 2
+  n_bad: 0
   status: PASS
-  value: 3.4379323350071914e-08
-  display_value: 34.38 ns
+  value: 3.4270944516672454e-08
+  display_value: 34.27 ns
   limit: '> 0 s'
   margin_pct: null
   worst_condition:
@@ -239,8 +260,10 @@ checks:
   unit: s
   informative: true
   requires: []
+  n_points: 8
+  n_bad: 0
   status: INFO
-  value: 6.338576264222752e-08
+  value: 6.338655613405963e-08
   display_value: 63.39 ns
   limit: ''
   margin_pct: null
@@ -256,9 +279,11 @@ checks:
   unit: eV
   informative: true
   requires: []
+  n_points: 4
+  n_bad: 0
   status: INFO
-  value: 185.7634513608871
-  display_value: 185.76 eV
+  value: 184.2375724546371
+  display_value: 184.24 eV
   limit: ''
   margin_pct: null
   worst_condition:
@@ -273,16 +298,18 @@ checks:
   unit: eV
   informative: true
   requires: []
+  n_points: 50
+  n_bad: 0
   stats:
     samples: 50
-    mean: -127.716064453125
-    std: 573.3224044549828
+    mean: -126.434326171875
+    std: 573.9482477906045
     ci_95:
-    - 478.0797235526171
-    - 653.9414915865518
+    - 471.5705545616253
+    - 656.5945258945663
   status: INFO
-  value: 573.3224044549828
-  display_value: 573.32 eV
+  value: 573.9482477906045
+  display_value: 573.95 eV
   limit: ''
   margin_pct: null
   worst_condition:
@@ -295,18 +322,20 @@ checks:
   unit: eV
   informative: false
   requires: []
+  n_points: 50
+  n_bad: 0
   stats:
     samples: 50
-    mean: -51.177978515625
-    std: 323.4125757585169
+    mean: -0.9765625
+    std: 53.378092991492245
     ci_95:
-    - 45.670630980430516
-    - 546.3042468183523
-  status: FAIL
-  value: 323.4125757585169
-  display_value: 323.41 eV
+    - 44.58665289021937
+    - 60.27847902647022
+  status: PASS
+  value: 53.378092991492245
+  display_value: 53.38 eV
   limit: < 300 eV
-  margin_pct: -7.8
+  margin_pct: 82.2
   worst_condition:
     corner: mc
   reason: ''
@@ -317,13 +346,23 @@ checks:
   unit: eV
   informative: false
   requires: []
-  status: NOT_EVALUATED
-  value: null
-  display_value: ''
+  n_points: 50
+  n_bad: 0
+  stats:
+    samples: 50
+    mean: 2376.724853515625
+    std: 385.26617701637235
+    ci_95:
+    - 316.085007469515
+    - 436.29249616125475
+  status: PASS
+  value: 1448.699951171875
+  display_value: 1.45 keV
   limit: '> 0 eV'
   margin_pct: null
-  worst_condition: {}
-  reason: threshold_energy endpoints do not bracket a transition
+  worst_condition:
+    corner: mc
+  reason: ''
 - id: U2
   text: Untrimmed threshold dispersion (1 sigma), 3 keV threshold, holes
   measure: untrimmed_threshold_error
@@ -331,16 +370,18 @@ checks:
   unit: eV
   informative: true
   requires: []
+  n_points: 50
+  n_bad: 0
   stats:
     samples: 50
-    mean: 107.2998046875
-    std: 462.47538294382906
+    mean: 105.621337890625
+    std: 462.0968998759039
     ci_95:
-    - 382.5933032139258
-    - 526.2888576650676
+    - 380.3513444390944
+    - 530.0051529153184
   status: INFO
-  value: 462.47538294382906
-  display_value: 462.48 eV
+  value: 462.0968998759039
+  display_value: 462.10 eV
   limit: ''
   margin_pct: null
   worst_condition:
@@ -353,18 +394,20 @@ checks:
   unit: eV
   informative: false
   requires: []
+  n_points: 50
+  n_bad: 0
   stats:
     samples: 50
-    mean: 8.575439453125
-    std: 33.57499734844126
+    mean: 5.859375
+    std: 33.83031122626439
     ci_95:
-    - 27.80432454667834
-    - 39.03917047667171
+    - 28.06332643915105
+    - 39.28022352753478
   status: PASS
-  value: 33.57499734844126
-  display_value: 33.57 eV
+  value: 33.83031122626439
+  display_value: 33.83 eV
   limit: < 300 eV
-  margin_pct: 88.8
+  margin_pct: 88.7
   worst_condition:
     corner: mc
   reason: ''
@@ -375,16 +418,18 @@ checks:
   unit: eV
   informative: false
   requires: []
+  n_points: 50
+  n_bad: 0
   stats:
     samples: 50
-    mean: 1597.498779296875
-    std: 313.0003620874251
+    mean: 1576.650390625
+    std: 301.98195505112204
     ci_95:
-    - 256.202095368417
-    - 359.38815341409895
+    - 248.8375987912392
+    - 343.32993734031834
   status: PASS
-  value: 852.325439453125
-  display_value: 852.33 eV
+  value: 864.532470703125
+  display_value: 864.53 eV
   limit: '> 0 eV'
   margin_pct: null
   worst_condition:
@@ -397,16 +442,18 @@ checks:
   unit: eV
   informative: true
   requires: []
+  n_points: 50
+  n_bad: 0
   stats:
     samples: 50
-    mean: -120.30029296875
-    std: 496.4299581029668
+    mean: -104.3701171875
+    std: 495.0384017752342
     ci_95:
-    - 407.6756623774072
-    - 569.0833752763572
+    - 405.72802724846485
+    - 574.8664190310363
   status: INFO
-  value: 496.4299581029668
-  display_value: 496.43 eV
+  value: 495.0384017752342
+  display_value: 495.04 eV
   limit: ''
   margin_pct: null
   worst_condition:
@@ -419,18 +466,20 @@ checks:
   unit: eV
   informative: false
   requires: []
+  n_points: 50
+  n_bad: 0
   stats:
     samples: 50
-    mean: 10.223388671875
-    std: 41.10000094814802
+    mean: 6.561279296875
+    std: 43.809642397925394
     ci_95:
-    - 33.139106426094955
-    - 48.05784467220752
+    - 36.64443705325458
+    - 50.208991181255804
   status: PASS
-  value: 41.10000094814802
-  display_value: 41.10 eV
+  value: 43.809642397925394
+  display_value: 43.81 eV
   limit: < 300 eV
-  margin_pct: 86.3
+  margin_pct: 85.4
   worst_condition:
     corner: mc
   reason: ''
@@ -441,16 +490,18 @@ checks:
   unit: eV
   informative: false
   requires: []
+  n_points: 50
+  n_bad: 0
   stats:
     samples: 50
-    mean: 1897.69287109375
-    std: 331.8685589263015
+    mean: 1884.36279296875
+    std: 304.77276837321614
     ci_95:
-    - 264.79362306618276
-    - 399.77101895973664
+    - 237.63262372454534
+    - 363.16025844948524
   status: PASS
-  value: 873.260498046875
-  display_value: 873.26 eV
+  value: 919.036865234375
+  display_value: 919.04 eV
   limit: '> 0 eV'
   margin_pct: null
   worst_condition:
@@ -463,16 +514,18 @@ checks:
   unit: eV
   informative: true
   requires: []
+  n_points: 50
+  n_bad: 0
   stats:
     samples: 50
-    mean: 83.06884765625
-    std: 418.5789859098699
+    mean: 77.606201171875
+    std: 419.615664224286
     ci_95:
-    - 340.6101166072148
-    - 485.56622681953127
+    - 340.59445141660535
+    - 486.6250921908646
   status: INFO
-  value: 418.5789859098699
-  display_value: 418.58 eV
+  value: 419.615664224286
+  display_value: 419.62 eV
   limit: ''
   margin_pct: null
   worst_condition:
@@ -485,18 +538,20 @@ checks:
   unit: eV
   informative: false
   requires: []
+  n_points: 50
+  n_bad: 0
   stats:
     samples: 50
     mean: 1.068115234375
-    std: 36.99289103584756
+    std: 38.68809149453048
     ci_95:
-    - 30.37630808863997
-    - 42.98701303312469
+    - 31.05048612803862
+    - 45.15752979537397
   status: PASS
-  value: 36.99289103584756
-  display_value: 36.99 eV
+  value: 38.68809149453048
+  display_value: 38.69 eV
   limit: < 300 eV
-  margin_pct: 87.7
+  margin_pct: 87.1
   worst_condition:
     corner: mc
   reason: ''
@@ -507,16 +562,18 @@ checks:
   unit: eV
   informative: false
   requires: []
+  n_points: 50
+  n_bad: 0
   stats:
     samples: 50
-    mean: 1684.3017578125
-    std: 373.4228146109125
+    mean: 1707.958984375
+    std: 365.8594742044417
     ci_95:
-    - 308.7569387948272
-    - 432.7477266920671
+    - 296.3141970642022
+    - 427.6153215924469
   status: PASS
-  value: 783.233642578125
-  display_value: 783.23 eV
+  value: 829.010009765625
+  display_value: 829.01 eV
   limit: '> 0 eV'
   margin_pct: null
   worst_condition:
@@ -529,8 +586,10 @@ checks:
   unit: A
   informative: false
   requires: []
+  n_points: 16
+  n_bad: 0
   status: PASS
-  value: 4.448808779978654e-06
+  value: 4.448808779484366e-06
   display_value: 4.45 uA
   limit: < 8 uA
   margin_pct: 44.4
@@ -546,11 +605,13 @@ checks:
   unit: eV
   informative: false
   requires: []
+  n_points: 16
+  n_bad: 0
   status: PASS
-  value: 342.02925178607245
-  display_value: 342.03 eV
+  value: 322.2472990405975
+  display_value: 322.25 eV
   limit: < 500 eV
-  margin_pct: 31.6
+  margin_pct: 35.6
   worst_condition:
     corner: ff
     temperature: 60.0
@@ -563,6 +624,8 @@ checks:
   unit: ''
   informative: false
   requires: []
+  n_points: 16
+  n_bad: 0
   status: PASS
   value: 1.0
   display_value: '1.00'
@@ -570,7 +633,7 @@ checks:
   margin_pct: 100.0
   worst_condition:
     corner: ff
-    temperature: -20.0
+    temperature: 27.0
     polarity: h
     energy_keV: 10.0
     threshold_keV: 3.0
@@ -582,6 +645,8 @@ checks:
   unit: ''
   informative: false
   requires: []
+  n_points: 16
+  n_bad: 0
   status: PASS
   value: 0.0
   display_value: '0.00'
@@ -589,24 +654,32 @@ checks:
   margin_pct: 100.0
   worst_condition:
     corner: ff
-    temperature: 27.0
-    polarity: h
+    temperature: -20.0
+    polarity: e
     energy_keV: 2.0
     threshold_keV: 3.0
   reason: ''
 figures:
 - kind: figure
+  check: P1
+  caption: Distribution across conditions
+  path: assets/P1_summary.png
+- kind: figure
   check: H1
   caption: 'Hit transients: CSA output and discriminator output'
-  path: assets/H1_hit_transients_csa_output_and_discriminator_outp.png
+  path: assets/H1_hit_transients_csa_output_and_discriminator_output.png
 - kind: figure
   check: H2
   caption: 'Hit transients: CSA output and discriminator output'
-  path: assets/H2_hit_transients_csa_output_and_discriminator_outp.png
+  path: assets/H2_hit_transients_csa_output_and_discriminator_output.png
 - kind: figure
   check: H3
   caption: 'Hit transients: CSA output and discriminator output'
-  path: assets/H3_hit_transients_csa_output_and_discriminator_outp.png
+  path: assets/H3_hit_transients_csa_output_and_discriminator_output.png
+- kind: figure
+  check: G1
+  caption: Distribution across conditions
+  path: assets/G1_summary.png
 - kind: figure
   check: A1
   caption: CSA output pulses (baseline subtracted)
@@ -614,7 +687,15 @@ figures:
 - kind: figure
   check: A1
   caption: 'Gain linearity: amplitude per keV, relative to 5 keV'
-  path: assets/A1_gain_linearity_amplitude_per_kev_relative_to_5_k.png
+  path: assets/A1_gain_linearity_amplitude_per_kev_relative_to_5_kev.png
+- kind: figure
+  check: L1
+  caption: Distribution across conditions
+  path: assets/L1_summary.png
+- kind: figure
+  check: K1
+  caption: Worst-case waveform (corner=tt, polarity=e)
+  path: assets/K1_waveform.png
 - kind: figure
   check: N1
   caption: CSA output noise density (worst case)
@@ -624,6 +705,18 @@ figures:
   caption: Time over threshold versus energy
   path: assets/T1_time_over_threshold_versus_energy.png
 - kind: figure
+  check: T2
+  caption: Distribution across conditions
+  path: assets/T2_summary.png
+- kind: figure
+  check: D1
+  caption: Worst-case waveform (corner=tt, energy_keV=4, polarity=e)
+  path: assets/D1_waveform.png
+- kind: figure
+  check: S1
+  caption: Distribution across conditions
+  path: assets/S1_summary.png
+- kind: figure
   check: U1
   caption: Threshold dispersion before trimming
   path: assets/U1_threshold_dispersion_before_trimming.png
@@ -631,6 +724,10 @@ figures:
   check: R1
   caption: Threshold dispersion after trimming
   path: assets/R1_threshold_dispersion_after_trimming.png
+- kind: figure
+  check: C1
+  caption: Monte Carlo distribution
+  path: assets/C1_summary.png
 - kind: figure
   check: U2
   caption: Threshold dispersion before trimming
@@ -640,6 +737,10 @@ figures:
   caption: Threshold dispersion after trimming
   path: assets/R2_threshold_dispersion_after_trimming.png
 - kind: figure
+  check: C2
+  caption: Monte Carlo distribution
+  path: assets/C2_summary.png
+- kind: figure
   check: U3
   caption: Threshold dispersion before trimming
   path: assets/U3_threshold_dispersion_before_trimming.png
@@ -647,6 +748,10 @@ figures:
   check: R3
   caption: Threshold dispersion after trimming
   path: assets/R3_threshold_dispersion_after_trimming.png
+- kind: figure
+  check: C3
+  caption: Monte Carlo distribution
+  path: assets/C3_summary.png
 - kind: figure
   check: U4
   caption: Threshold dispersion before trimming
@@ -656,17 +761,25 @@ figures:
   caption: Threshold dispersion after trimming
   path: assets/R4_threshold_dispersion_after_trimming.png
 - kind: figure
+  check: C4
+  caption: Monte Carlo distribution
+  path: assets/C4_summary.png
+- kind: figure
+  check: P2
+  caption: Distribution across conditions
+  path: assets/P2_summary.png
+- kind: figure
   check: N2
   caption: CSA output noise density (worst case)
   path: assets/N2_csa_output_noise_density_worst_case.png
 - kind: figure
   check: H4
   caption: 'Hit transients: CSA output and discriminator output'
-  path: assets/H4_hit_transients_csa_output_and_discriminator_outp.png
+  path: assets/H4_hit_transients_csa_output_and_discriminator_output.png
 - kind: figure
   check: H5
   caption: 'Hit transients: CSA output and discriminator output'
-  path: assets/H5_hit_transients_csa_output_and_discriminator_outp.png
+  path: assets/H5_hit_transients_csa_output_and_discriminator_output.png
 schematics:
 - &id001
   kind: schematic

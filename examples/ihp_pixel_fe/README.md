@@ -30,8 +30,8 @@ Energies are silicon-sensor deposits, 3.65 eV per electron-hole pair
 | | Timepix3 | Timepix4 | This example |
 | :--- | :--- | :--- | :--- |
 | CSA | Krummenacher, Cf ≈ 3 fF | Krummenacher | Krummenacher, Cf = 1.6 × 1.6 µm MIM ≈ 4.1 fF |
-| ENC | ≈ 60 e⁻ | | 88 e⁻ (322 eV) at 50 fF, 111 e⁻ (406 eV) at 100 fF |
-| Trimmed spread | ≈ 30 e⁻ | | 9 to 16 e⁻ (33 to 57 eV), simulated mismatch only |
+| ENC | ≈ 60 e⁻ | | 88 e⁻ (322 eV) at 50 fF over PVT, 105 e⁻ (384 eV) at 100 fF |
+| Trimmed spread | ≈ 30 e⁻ | | 9 to 15 e⁻ (34 to 53 eV), simulated mismatch only |
 | Trim DAC | 4 bit | 5 bit | 5 bit |
 | Analog current | | ≈ 7.5 µA | ≈ 4.2 µA |
 
@@ -123,35 +123,30 @@ analyses also run under `--sim spectre` where that engine is available.
 Published ngspice signoff scorecard, including the RNL schematics
 (`pixel_fe`, `pre_amp`, `comparator`, `pixel_trim_dac`):
 
-- [ngspice](reports/ngspice_signoff/scorecard.md) — **FAIL**
+- [ngspice](reports/ngspice_signoff/scorecard.md) — **PASS**
 
 ## Results
 
-Numbers below are the `--profile signoff` scorecard worst case (29 checks).
+Numbers below are the published ngspice signoff scorecard (29 checks).
 
 | Check | Quantity | ngspice | Limit |
 | :--- | :--- | ---: | :--- |
 | P1 | pixel analog current, worst polarity | 4.20 µA | < 8 µA |
 | P2 | current over PVT (worst: holes, ff, 60 °C) | 4.45 µA | < 8 µA |
-| G1 | charge gain at 5 keV | 31.8 µV/e⁻ | info |
+| G1 | charge gain at 5 keV | 31.83 µV/e⁻ | info |
 | A1 | amplitude at 40 keV, worst polarity | 372 mV | info |
 | L1 | gain deviation up to 40 keV, worst polarity | 0.07 | < 0.10 |
 | K1 | peaking time at 10 keV | 31.7 ns | info |
-| N1 | ENC, worst of 50 / 100 fF | 406 eV | < 500 eV |
-| N2 | ENC at 50 fF over PVT (worst: ff, 60 °C) | 342 eV | < 500 eV |
+| N1 | ENC, worst of 50 / 100 fF | 384 eV | < 500 eV |
+| N2 | ENC at 50 fF over PVT (worst: ff, 60 °C) | 322 eV | < 500 eV |
 | H1 to H5 | 10 keV fires and 2 keV does not at 3 keV; 40 keV fires at 30 keV; PVT | PASS | |
 | T1 | ToT at 40 keV, worst polarity | 696 ns | info |
-| T2 | smallest ToT step on the 4 to 40 keV ladder | 34.4 ns | > 0 |
-| D1 | time of arrival, worst energy | 63 ns | info |
-| S1 | trim LSB, worst of 3 / 30 keV | 186 eV | info |
-| U1 to U4 | untrimmed σ: 3 keV e, 3 keV h, 30 keV e, 30 keV h | 573, 462, 496, 419 eV | info |
-| R1 to R4 | trimmed σ, same order | **323** (FAIL), 34, 41, 37 eV | < 300 eV |
-| C1 to C4 | smallest trim margin over 50 pixels | not evaluated, 0.85, 0.87, 0.78 keV | > 0 |
-
-ngspice **FAIL** is one Monte Carlo pixel. Sample 33 is 2.26 keV low at the
-3 keV electron threshold after trimming, which pulls R1 to 323 eV. Sample 19
-does not bracket a threshold search, so C1 is not evaluated. The other trimmed
-sigmas stay near one trim LSB.
+| T2 | smallest ToT step on the 4 to 40 keV ladder | 34.3 ns | > 0 |
+| D1 | time of arrival, worst energy | 63.4 ns | info |
+| S1 | trim LSB, worst of 3 / 30 keV | 184 eV | info |
+| U1 to U4 | untrimmed σ: 3 keV e, 3 keV h, 30 keV e, 30 keV h | 574, 462, 495, 420 eV | info |
+| R1 to R4 | trimmed σ, same order | 53.4, 33.8, 43.8, 38.7 eV | < 300 eV |
+| C1 to C4 | smallest trim margin over 50 pixels | 1.45, 0.86, 0.92, 0.83 keV | > 0 |
 
 ## Assumptions and limits
 

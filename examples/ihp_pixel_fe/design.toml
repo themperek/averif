@@ -24,6 +24,7 @@ ipre        = "2u"              # CSA load
 ikrum       = "5n"              # Krummenacher tail: return-to-baseline slope
 idisc       = "1u"              # discriminator stage-1 tail (stage 2 half, stage 3 a quarter)
 itrim       = "6n"              # trim DAC LSB current
+cbias       = "220f"            # column capacitance per bias line (see tb/pixel.cir)
 # Column voltage DACs.
 vcasc       = "0.5"
 vfbk_e      = "0.40"            # CSA baseline when collecting electrons

@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="964" viewBox="-441.74 -420.11 1240.36 964.40" font-family="Noto Sans SC, Noto Sans CJK SC, Source Han Sans SC, sans-serif" style="font-kerning:none;font-variant-ligatures:none;text-spacing-trim:space-all;text-autospace:no-autospace">
-<rect class="backdrop" x="-441.74" y="-420.11" width="1240.36" height="964.40" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1244" height="959" viewBox="-442.81 -420.11 1243.63 959.11" font-family="Noto Sans SC, Noto Sans CJK SC, Source Han Sans SC, sans-serif" style="font-kerning:none;font-variant-ligatures:none;text-spacing-trim:space-all;text-autospace:no-autospace">
+<rect class="backdrop" x="-442.81" y="-420.11" width="1243.63" height="959.11" fill="#ffffff"/>
 <g data-id="#XMin"><path d="M-19.94,-9.77 L0.00,-9.77 L0.00,-28.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
 <g data-id="#XMin"><path d="M-30.52,-13.43 L-30.52,13.43 L-26.45,13.43 L-26.45,-13.43 L-30.52,-13.43 Z" fill="#1d1d1f" stroke="none"/></g>
 <g data-id="#XMin"><path d="M-23.20,-17.50 L-23.20,17.50 L-19.13,17.50 L-19.13,-17.50 L-23.20,-17.50 Z" fill="#1d1d1f" stroke="none"/></g>
@@ -76,68 +76,44 @@
 <g data-id="#XMkl3"><path d="M615.51,420.00 L602.00,420.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
 <g data-id="#XMkl3"><path d="M622.84,429.77 L644.00,429.77 L644.00,448.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
 <g data-id="#XMkl3"><path d="M644.81,429.77 L631.79,424.07 L631.79,435.47 L644.81,429.77 Z" fill="#1d1d1f" stroke="none"/></g>
-<g data-id="a usage of $GROUND"><path d="M0.00,28.00 L0.00,42.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a usage of $GROUND"><path d="M-8.95,42.00 L8.95,42.00" fill="none" stroke="#1d1d1f" stroke-width="4.07"/></g>
-<g data-id="a usage of $GROUND"><path d="M-5.70,50.14 L5.70,50.14" fill="none" stroke="#1d1d1f" stroke-width="4.07"/></g>
-<g data-id="a usage of $GROUND"><path d="M-3.26,57.47 L3.26,57.47" fill="none" stroke="#1d1d1f" stroke-width="4.07"/></g>
-<g data-id="a usage of $GROUND"><path d="M448.00,448.00 L448.00,462.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a usage of $GROUND"><path d="M439.05,462.00 L456.95,462.00" fill="none" stroke="#1d1d1f" stroke-width="4.07"/></g>
-<g data-id="a usage of $GROUND"><path d="M442.30,470.14 L453.70,470.14" fill="none" stroke="#1d1d1f" stroke-width="4.07"/></g>
-<g data-id="a usage of $GROUND"><path d="M444.74,477.47 L451.26,477.47" fill="none" stroke="#1d1d1f" stroke-width="4.07"/></g>
-<g data-id="a usage of $GROUND"><path d="M644.00,448.00 L644.00,462.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a usage of $GROUND"><path d="M635.05,462.00 L652.95,462.00" fill="none" stroke="#1d1d1f" stroke-width="4.07"/></g>
-<g data-id="a usage of $GROUND"><path d="M638.30,470.14 L649.70,470.14" fill="none" stroke="#1d1d1f" stroke-width="4.07"/></g>
-<g data-id="a usage of $GROUND"><path d="M640.74,477.47 L647.26,477.47" fill="none" stroke="#1d1d1f" stroke-width="4.07"/></g>
-<g data-id="a usage of $SUPPLY"><path d="M0.00,-308.00 L0.00,-333.90" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a usage of $SUPPLY"><path d="M-14.00,-337.23 L14.00,-337.23 L14.00,-332.70 L-14.00,-332.70 L-14.00,-337.23 Z" fill="#1d1d1f" stroke="none"/></g>
-<g data-id="a usage of $SUPPLY"><path d="M350.00,-0.00 L350.00,-25.90" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a usage of $SUPPLY"><path d="M336.00,-29.23 L364.00,-29.23 L364.00,-24.70 L336.00,-24.70 L336.00,-29.23 Z" fill="#1d1d1f" stroke="none"/></g>
-<g data-id="a usage of $IO_PORT"><circle cx="-373.92" cy="-0.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a usage of $IO_PORT"><path d="M-364.00,-0.00 L-370.45,-0.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a usage of $IO_PORT"><circle cx="186.08" cy="-252.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a usage of $IO_PORT"><path d="M196.00,-252.00 L189.55,-252.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a usage of $IO_PORT"><circle cx="-177.92" cy="-140.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a usage of $IO_PORT"><path d="M-168.00,-140.00 L-174.45,-140.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a usage of $IO_PORT"><circle cx="-177.92" cy="-280.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a usage of $IO_PORT"><path d="M-168.00,-280.00 L-174.45,-280.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a usage of $IO_PORT"><circle cx="130.08" cy="84.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a usage of $IO_PORT"><path d="M140.00,84.00 L133.55,84.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a usage of $IO_PORT"><circle cx="242.08" cy="-56.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a usage of $IO_PORT"><path d="M252.00,-56.00 L245.55,-56.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a usage of $JUNCTION"><circle cx="0.00" cy="-224.00" r="5.29" fill="#1d1d1f" stroke="none"/></g>
-<g data-id="a usage of $JUNCTION"><circle cx="-280.00" cy="-0.00" r="5.29" fill="#1d1d1f" stroke="none"/></g>
-<g data-id="a usage of $JUNCTION"><circle cx="252.00" cy="504.00" r="5.29" fill="#1d1d1f" stroke="none"/></g>
-<g data-id="a usage of $JUNCTION"><circle cx="350.00" cy="56.00" r="5.29" fill="#1d1d1f" stroke="none"/></g>
-<g data-id="a usage of $JUNCTION"><circle cx="490.00" cy="168.00" r="5.29" fill="#1d1d1f" stroke="none"/></g>
-<g data-id="a usage of $JUNCTION"><circle cx="602.00" cy="196.00" r="5.29" fill="#1d1d1f" stroke="none"/></g>
-<g data-id="#XMin::name"><text x="7.00" y="-14.70" font-size="14.00" textLength="31.78" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMin</text></g>
-<g data-id="#XMcas::name"><text x="7.00" y="-154.70" font-size="14.00" textLength="40.96" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMcas</text></g>
-<g data-id="#XMkd1::name"><text x="397.43" y="181.30" font-size="14.00" textLength="43.57" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMkd1</text></g>
-<g data-id="#XMkd2::name"><text x="397.43" y="293.30" font-size="14.00" textLength="43.57" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMkd2</text></g>
-<g data-id="#XMkd3::name"><text x="397.43" y="405.30" font-size="14.00" textLength="43.57" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMkd3</text></g>
-<g data-id="#XMkl1::name"><text x="651.00" y="181.30" font-size="14.00" textLength="38.86" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMkl1</text></g>
-<g data-id="#XMkl2::name"><text x="651.00" y="293.30" font-size="14.00" textLength="38.86" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMkl2</text></g>
-<g data-id="#XMkl3::name"><text x="651.00" y="405.30" font-size="14.00" textLength="38.86" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMkl3</text></g>
-<g data-id="#XMld::name"><text x="7.00" y="-294.70" font-size="14.00" textLength="32.05" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMld</text></g>
-<g data-id="#XMkt::name"><text x="357.00" y="13.30" font-size="14.00" textLength="32.40" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMkt</text></g>
-<g data-id="#XMk1::name"><text x="406.11" y="69.30" font-size="14.00" textLength="34.89" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMk1</text></g>
-<g data-id="#XMk2::name"><text x="259.00" y="69.30" font-size="14.00" textLength="34.89" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMk2</text></g>
-<g data-id="#XMcas::model"><text x="7.00" y="-115.50" font-size="14.00" textLength="49.69" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">2u/0.5u</text></g>
-<g data-id="#XMkd1::model"><text x="383.54" y="220.50" font-size="14.00" textLength="57.46" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">0.5u/10u</text></g>
-<g data-id="#XMkd2::model"><text x="383.54" y="332.50" font-size="14.00" textLength="57.46" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">0.5u/10u</text></g>
-<g data-id="#XMkd3::model"><text x="383.54" y="444.50" font-size="14.00" textLength="57.46" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">0.5u/10u</text></g>
-<g data-id="#XMkl1::model"><text x="651.00" y="220.50" font-size="14.00" textLength="57.46" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">0.5u/10u</text></g>
-<g data-id="#XMkl2::model"><text x="651.00" y="332.50" font-size="14.00" textLength="57.46" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">0.5u/10u</text></g>
-<g data-id="#XMkl3::model"><text x="651.00" y="444.50" font-size="14.00" textLength="57.46" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">0.5u/10u</text></g>
-<g data-id="#XMld::model"><text x="7.00" y="-255.50" font-size="14.00" textLength="38.02" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">2u/2u</text></g>
-<g data-id="#XMkt::model"><text x="357.00" y="52.50" font-size="14.00" textLength="38.02" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">1u/4u</text></g>
-<g data-id="#XMk1::model"><text x="402.98" y="108.50" font-size="14.00" textLength="38.02" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">2u/1u</text></g>
-<g data-id="#XMk2::model"><text x="259.00" y="108.50" font-size="14.00" textLength="38.02" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">2u/1u</text></g>
-<g data-id="#XMin::model"><text x="7.00" y="24.50" font-size="14.00" textLength="74.59" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">4u/0.5u ×2</text></g>
-<g data-id="#XCf::name"><text x="-220.50" y="-252.52" font-size="14.00" transform="rotate(-90 -220.50 -252.52)" textLength="13.48" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">Cf</text></g>
-<g data-id="#XCf::model"><text x="-207.20" y="-182.00" font-size="14.00" textLength="39.48" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">~4.1fF</text></g>
-<g data-id="a usage of $SUPPLY::name"><text x="-16.27" y="-345.63" font-size="14.00" textLength="32.54" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">vdda</text></g>
-<g data-id="a usage of $SUPPLY::name"><text x="333.73" y="-37.63" font-size="14.00" textLength="32.54" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">vdda</text></g>
+<g data-id="%p_pad"><circle cx="-373.92" cy="-0.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_pad"><path d="M-364.00,-0.00 L-370.45,-0.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_csa"><circle cx="186.08" cy="-252.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_csa"><path d="M196.00,-252.00 L189.55,-252.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_vcasc"><circle cx="-177.92" cy="-140.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_vcasc"><path d="M-168.00,-140.00 L-174.45,-140.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_vbp_pre"><circle cx="-177.92" cy="-280.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_vbp_pre"><path d="M-168.00,-280.00 L-174.45,-280.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_vfbk"><circle cx="130.08" cy="84.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_vfbk"><path d="M140.00,84.00 L133.55,84.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_vbp_krum"><circle cx="242.08" cy="-56.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_vbp_krum"><path d="M252.00,-56.00 L245.55,-56.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="#XMin::name"><g transform="matrix(1.000000000 -0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="7.00" y="-14.70" font-size="14.00" font-weight="bold" textLength="33.95" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMin</text></g></g>
+<g data-id="#XMcas::name"><g transform="matrix(1.000000000 -0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="7.00" y="-154.70" font-size="14.00" font-weight="bold" textLength="43.30" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMcas</text></g></g>
+<g data-id="#XMcas::model"><g transform="matrix(1.000000000 -0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="7.00" y="-115.50" font-size="14.00" font-weight="bold" textLength="52.58" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">2u/0.5u</text></g></g>
+<g data-id="#XMld::name"><g transform="matrix(1.000000000 -0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="7.00" y="-294.70" font-size="14.00" font-weight="bold" textLength="34.15" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMld</text></g></g>
+<g data-id="#XMld::model"><g transform="matrix(1.000000000 -0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="7.00" y="-255.50" font-size="14.00" font-weight="bold" textLength="39.77" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">2u/2u</text></g></g>
+<g data-id="#XMkt::name"><g transform="matrix(1.000000000 -0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="357.00" y="13.30" font-size="14.00" font-weight="bold" textLength="35.07" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMkt</text></g></g>
+<g data-id="#XMkt::model"><g transform="matrix(1.000000000 -0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="357.00" y="52.50" font-size="14.00" font-weight="bold" textLength="39.77" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">1u/4u</text></g></g>
+<g data-id="#XMk1::name"><g transform="matrix(1.000000000 0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="403.56" y="69.30" font-size="14.00" font-weight="bold" textLength="37.44" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMk1</text></g></g>
+<g data-id="#XMk1::model"><g transform="matrix(1.000000000 0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="401.23" y="108.50" font-size="14.00" font-weight="bold" textLength="39.77" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">2u/1u</text></g></g>
+<g data-id="#XMk2::name"><g transform="matrix(1.000000000 -0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="259.00" y="69.30" font-size="14.00" font-weight="bold" textLength="37.44" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMk2</text></g></g>
+<g data-id="#XMk2::model"><g transform="matrix(1.000000000 -0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="259.00" y="108.50" font-size="14.00" font-weight="bold" textLength="39.77" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">2u/1u</text></g></g>
+<g data-id="#XMkd1::name"><g transform="matrix(1.000000000 0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="394.55" y="181.30" font-size="14.00" font-weight="bold" textLength="46.45" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMkd1</text></g></g>
+<g data-id="#XMkd1::model"><g transform="matrix(1.000000000 0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="380.16" y="220.50" font-size="14.00" font-weight="bold" textLength="60.84" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">0.5u/10u</text></g></g>
+<g data-id="#XMkd2::name"><g transform="matrix(1.000000000 0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="394.55" y="293.30" font-size="14.00" font-weight="bold" textLength="46.45" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMkd2</text></g></g>
+<g data-id="#XMkd2::model"><g transform="matrix(1.000000000 0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="380.16" y="332.50" font-size="14.00" font-weight="bold" textLength="60.84" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">0.5u/10u</text></g></g>
+<g data-id="#XMkd3::name"><g transform="matrix(1.000000000 0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="394.55" y="405.30" font-size="14.00" font-weight="bold" textLength="46.45" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMkd3</text></g></g>
+<g data-id="#XMkd3::model"><g transform="matrix(1.000000000 0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="380.16" y="444.50" font-size="14.00" font-weight="bold" textLength="60.84" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">0.5u/10u</text></g></g>
+<g data-id="#XMkl1::name"><g transform="matrix(1.000000000 -0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="651.00" y="181.30" font-size="14.00" font-weight="bold" textLength="41.85" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMkl1</text></g></g>
+<g data-id="#XMkl1::model"><g transform="matrix(1.000000000 -0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="651.00" y="220.50" font-size="14.00" font-weight="bold" textLength="60.84" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">0.5u/10u</text></g></g>
+<g data-id="#XMkl2::name"><g transform="matrix(1.000000000 -0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="651.00" y="293.30" font-size="14.00" font-weight="bold" textLength="41.85" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMkl2</text></g></g>
+<g data-id="#XMkl2::model"><g transform="matrix(1.000000000 -0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="651.00" y="332.50" font-size="14.00" font-weight="bold" textLength="60.84" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">0.5u/10u</text></g></g>
+<g data-id="#XMkl3::name"><g transform="matrix(1.000000000 -0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="651.00" y="405.30" font-size="14.00" font-weight="bold" textLength="41.85" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XMkl3</text></g></g>
+<g data-id="#XMkl3::model"><g transform="matrix(1.000000000 -0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="651.00" y="444.50" font-size="14.00" font-weight="bold" textLength="60.84" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">0.5u/10u</text></g></g>
+<g data-id="#XMin::model"><g transform="matrix(1.000000000 -0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="7.00" y="24.50" font-size="14.00" font-weight="bold" textLength="78.02" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">4u/0.5u ×2</text></g></g>
+<g data-id="#XCf::name"><g transform="matrix(-0.000000000 -1.000000000 1.000000000 -0.000000000 45.500000000 -486.500000000)"><text x="-234.89" y="-253.79" font-size="14.00" font-weight="bold" textLength="14.39" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">Cf</text></g></g>
+<g data-id="#XCf::model"><g transform="matrix(1.000000000 -0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="-207.20" y="-182.00" font-size="14.00" font-weight="bold" textLength="42.73" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">~4.1fF</text></g></g>
 <g data-id="a wire"><path d="M0.00,-28.00 L0.00,-112.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
 <g data-id="a wire"><path d="M0.00,-168.00 L0.00,-224.00 L0.00,-252.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
 <g data-id="a wire"><path d="M-196.00,-224.00 L-196.00,-224.00 L0.00,-224.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
@@ -154,19 +130,19 @@
 <g data-id="a wire"><path d="M448.00,336.00 L448.00,392.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
 <g data-id="a wire"><path d="M644.00,224.00 L644.00,280.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
 <g data-id="a wire"><path d="M644.00,336.00 L644.00,392.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a usage of $IO_PORT::name"><text x="-406.74" y="6.10" font-size="14.00" textLength="25.24" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">pad</text></g>
-<g data-id="a usage of $IO_PORT::name"><text x="126.84" y="-245.90" font-size="14.00" textLength="51.66" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">csa_out</text></g>
+<g data-id="%p_pad::netname"><g transform="matrix(1.000000000 -0.000000000 0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="-407.81" y="6.10" font-size="14.00" font-weight="bold" textLength="26.31" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">pad</text></g></g>
+<g data-id="%p_csa::netname"><g transform="matrix(1.000000000 -0.000000000 0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="124.40" y="-245.90" font-size="14.00" font-weight="bold" textLength="54.10" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">csa_out</text></g></g>
 <g data-id="a wire"><path d="M196.00,-168.00 L196.00,-252.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a usage of $IO_PORT::name"><text x="-221.51" y="-133.90" font-size="14.00" textLength="36.01" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">vcasc</text></g>
+<g data-id="%p_vcasc::netname"><g transform="matrix(1.000000000 -0.000000000 0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="-223.52" y="-133.90" font-size="14.00" font-weight="bold" textLength="38.02" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">vcasc</text></g></g>
 <g data-id="a wire"><path d="M-168.00,-140.00 L-42.00,-140.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a usage of $IO_PORT::name"><text x="-239.82" y="-273.90" font-size="14.00" textLength="54.32" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">vbp_pre</text></g>
+<g data-id="%p_vbp_pre::netname"><g transform="matrix(1.000000000 -0.000000000 0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="-242.79" y="-273.90" font-size="14.00" font-weight="bold" textLength="57.29" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">vbp_pre</text></g></g>
 <g data-id="a wire"><path d="M-168.00,-280.00 L-42.00,-280.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a usage of $IO_PORT::name"><text x="94.28" y="90.10" font-size="14.00" textLength="28.22" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">vfbk</text></g>
+<g data-id="%p_vfbk::netname"><g transform="matrix(1.000000000 -0.000000000 0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="91.76" y="90.10" font-size="14.00" font-weight="bold" textLength="30.74" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">vfbk</text></g></g>
 <g data-id="a wire"><path d="M140.00,84.00 L210.00,84.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a usage of $IO_PORT::name"><text x="167.43" y="-49.90" font-size="14.00" textLength="67.07" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">vbp_krum</text></g>
+<g data-id="%p_vbp_krum::netname"><g transform="matrix(1.000000000 -0.000000000 0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="163.49" y="-49.90" font-size="14.00" font-weight="bold" textLength="71.01" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">vbp_krum</text></g></g>
 <g data-id="a wire"><path d="M252.00,-56.00 L308.00,-56.00 L308.00,28.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
-<g data-id="a text"><text x="-112.00" y="-364.00" font-size="18.20" textLength="33.52" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">CSA</text></g>
-<g data-id="a text"><text x="308.00" y="-84.00" font-size="15.40" textLength="112.10" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">Krummenacher</text></g>
-<g data-id="a text"><text x="532.00" y="112.00" font-size="9.80" textLength="26.21" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">diode</text></g>
-<g data-id="a text"><text x="728.00" y="112.00" font-size="9.80" textLength="35.61" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">leakage</text></g>
+<g data-id="a text"><g transform="matrix(1.000000000 -0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="-112.00" y="-364.00" font-size="18.20" font-weight="bold" textLength="34.96" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">CSA</text></g></g>
+<g data-id="a text"><g transform="matrix(1.000000000 -0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="308.00" y="-84.00" font-size="15.40" font-weight="bold" textLength="118.33" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">Krummenacher</text></g></g>
+<g data-id="a text"><g transform="matrix(1.000000000 -0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="532.00" y="112.00" font-size="9.80" font-weight="bold" textLength="27.43" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">diode</text></g></g>
+<g data-id="a text"><g transform="matrix(1.000000000 -0.000000000 -0.000000000 1.000000000 0.000000000 -0.000000000)"><text x="728.00" y="112.00" font-size="9.80" font-weight="bold" textLength="37.83" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">leakage</text></g></g>
 </svg>

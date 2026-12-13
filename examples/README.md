@@ -50,5 +50,5 @@ For the smoke → sweep → signoff loop, see
      trim DAC, digital polarity; biases from column DACs; PDK devices only.
    - Measures with bisections and searches: global threshold calibration,
      per-pixel test-pulse equalization in Monte Carlo, ToT/ToA, ENC.
-   - ngspice `--profile signoff` **FAIL** (R1 323 eV, one Monte Carlo pixel).
+   - ngspice signoff **PASS** (R1 53.4 eV).
      See [`ihp_pixel_fe/README.md`](ihp_pixel_fe/README.md).

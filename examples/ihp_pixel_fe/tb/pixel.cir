@@ -14,6 +14,15 @@ Iipre  vbp_pre  0 {ipre}
 Iikrum vbp_krum 0 {ikrum}
 Iidisc vddp vbn_disc {idisc}
 Iitrim vddp vbn_trim {itrim}
+* In a real column each bias line runs the full column height and drives
+* every pixel's bias devices (~pF total); this one-pixel bench would
+* otherwise leave the diode nodes with ~10fF, which collapses the ngspice
+* timestep at the firing instant on some Monte Carlo trials. cbias
+* restores a conservative share of that column capacitance.
+Cbpre  vbp_pre  0 {cbias}
+Cbkrum vbp_krum 0 {cbias}
+Cbdisc vbn_disc 0 {cbias}
+Cbtrim vbn_trim 0 {cbias}
 Vcasc vcasc 0 {vcasc}
 Vfbk  vfbk  0 {vfbk}
 Vthr  vthr  0 {vthr}
