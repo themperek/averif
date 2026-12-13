@@ -15,8 +15,9 @@ from ``PATH``; nothing site-specific belongs in this file.
 
 Spectre never runs by default: bare ``nox`` selects ``-m "not spectre"`` and
 ``tests/conftest.py`` skip-marks ``spectre`` tests unless ``--with-spectre``
-(or ``AVERIF_WITH_SPECTRE=1``) is given. That makes the future GitHub CI
-(ngspice-only, no license) structural rather than a convention.
+(or ``AVERIF_WITH_SPECTRE=1``) is given. That makes the GitHub CI
+(ngspice-only, no license; ``.github/workflows/ci.yml``) structural rather
+than a convention.
 """
 
 from __future__ import annotations
@@ -81,7 +82,7 @@ def _pytest(session: nox.Session, *args: str) -> None:
 
 @nox.session(venv_backend="none")
 def ci(session: nox.Session) -> None:
-    """Default everything-except-Spectre run: unit + ngspice + examples (future CI)."""
+    """Default everything-except-Spectre run: unit + ngspice + examples (CI)."""
     _require_ngspice(session)
     _pytest(session, "tests", "examples", "-m", "not spectre")
 

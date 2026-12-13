@@ -1139,8 +1139,8 @@ linearly otherwise. Measures the library does not cover belong in the project
    skip-marks `spectre` tests unless `--with-spectre` /
    `AVERIF_WITH_SPECTRE=1`, so no default invocation can burn a license;
    ngspice sessions preflight the binary and compiled OSDI and fail loudly
-   rather than skipping green. GitHub CI (ngspice-only, OSDI compiled in
-   the job) is a follow-up that runs bare `nox`.
+   rather than skipping green. GitHub CI (`.github/workflows/ci.yml`,
+   ngspice-only, OSDI compiled in the job) runs bare `nox`.
 
 ---
 
