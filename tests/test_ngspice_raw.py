@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import stat
+import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from averif.sim.base import SimRequest
+from averif.sim.base import Rendered, SimRequest
 from averif.sim.ngspice import NgspiceSimulator, _aliases, _save_expr
 from averif.sim.raw import read_raw
 
@@ -192,3 +194,128 @@ def test_render_emits_top_cir_and_pre_osdi(tmp_path: Path):
     assert "i(Vdd)" in rendered.text or "i(vdd)" in rendered.text.lower()
     assert ".save all" not in rendered.text
     assert str(lib.resolve()) in rendered.text
+
+
+def _fake_ngspice(tmp_path: Path, log_text: str) -> Path:
+    """Executable stand-in for ngspice: writes `log_text` and a stub raw file, exits 0."""
+    script = tmp_path / "fake_ngspice.py"
+    script.write_text(
+        "\n".join(
+            [
+                f"#!{sys.executable}",
+                "import sys",
+                "from pathlib import Path",
+                "",
+                "args = sys.argv[1:]",
+                "log_path = Path(args[args.index('-o') + 1])",
+                f"log_path.write_text({log_text!r}, encoding='utf-8')",
+                "(Path.cwd() / 'raw' / 'tran_hit.raw').write_bytes(b'stub')",
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    script.chmod(script.stat().st_mode | stat.S_IEXEC)
+    return script
+
+
+@pytest.mark.parametrize(
+    "log_text",
+    [
+        # ngspice exits 0 and still writes a (truncated) .raw when a transient
+        # aborts; the run must fail instead of looking like a completed sim.
+        "doAnalyses: TRAN:  Timestep too small; time = 5.4736e-08, timestep = 1.25e-21\n"
+        "run simulation(s) aborted\n",
+        "run simulation(s) aborted\n",
+        "Timestep too small; time = 3.0736e-08\n",
+    ],
+)
+def test_run_fails_when_ngspice_aborts_mid_analysis(tmp_path: Path, log_text: str):
+    sim = NgspiceSimulator(binary=str(_fake_ngspice(tmp_path, log_text)))
+    rendered = Rendered(text="* deck\n.end\n", filename="top.cir")
+    result = sim.run(rendered, tmp_path / "work")
+    assert result["returncode"] == 0
+    assert result["ok"] is False
+
+
+def test_run_ok_when_ngspice_completes(tmp_path: Path):
+    sim = NgspiceSimulator(binary=str(_fake_ngspice(tmp_path, "simulation completed\n")))
+    rendered = Rendered(text="* deck\n.end\n", filename="top.cir")
+    result = sim.run(rendered, tmp_path / "work")
+    assert result["returncode"] == 0
+    assert result["ok"] is True
+
+
+def _fake_ngspice_counting(tmp_path: Path, *, abort_first: int) -> Path:
+    """Fake ngspice aborting the first `abort_first` invocations, then clean.
+
+    Invocation count lands in `tmp_path / "invocations.txt"`; every run
+    writes the stub raw the adapter expects.
+    """
+    counter = tmp_path / "invocations.txt"
+    abort_log = "doAnalyses: TRAN:  Timestep too small; time = 5e-08\nrun simulation(s) aborted\n"
+    script = tmp_path / "fake_ngspice_counting.py"
+    script.write_text(
+        "\n".join(
+            [
+                f"#!{sys.executable}",
+                "import sys",
+                "from pathlib import Path",
+                "",
+                f"counter = Path({str(counter)!r})",
+                "n = int(counter.read_text()) + 1 if counter.is_file() else 1",
+                "counter.write_text(str(n))",
+                "args = sys.argv[1:]",
+                "log_path = Path(args[args.index('-o') + 1])",
+                f"clean = n > {abort_first}",
+                f"log_path.write_text('simulation completed\\n' if clean else {abort_log!r}, encoding='utf-8')",
+                "(Path.cwd() / 'raw' / 'tran_hit.raw').write_bytes(b'stub')",
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    script.chmod(script.stat().st_mode | stat.S_IEXEC)
+    return script
+
+
+def test_run_retries_with_gear_after_abort(tmp_path: Path):
+    sim = NgspiceSimulator(binary=str(_fake_ngspice_counting(tmp_path, abort_first=1)))
+    rendered = Rendered(text="* deck\n.control\nrun\n.endc\n.end\n", filename="top.cir")
+    result = sim.run(rendered, tmp_path / "work")
+    assert result["ok"] is True
+    assert (tmp_path / "invocations.txt").read_text() == "2"
+    assert "retrying with method=gear" in result["log"]
+    assert ".option method=gear" in (tmp_path / "work" / "top.cir").read_text()
+
+
+def test_run_retry_flips_existing_method(tmp_path: Path):
+    sim = NgspiceSimulator(binary=str(_fake_ngspice_counting(tmp_path, abort_first=1)))
+    rendered = Rendered(
+        text=".option method=gear\n* deck\n.control\nrun\n.endc\n.end\n",
+        filename="top.cir",
+    )
+    result = sim.run(rendered, tmp_path / "work")
+    assert result["ok"] is True
+    deck = (tmp_path / "work" / "top.cir").read_text()
+    assert "method=trap" in deck
+    assert "method=gear" not in deck
+
+
+def test_run_abort_retry_is_bounded(tmp_path: Path):
+    sim = NgspiceSimulator(binary=str(_fake_ngspice_counting(tmp_path, abort_first=99)))
+    rendered = Rendered(text="* deck\n.control\nrun\n.endc\n.end\n", filename="top.cir")
+    result = sim.run(rendered, tmp_path / "work")
+    assert result["ok"] is False
+    assert (tmp_path / "invocations.txt").read_text() == "3"
+    assert "retrying with method=gear" in result["log"]
+    assert "gmin=1e-11" in result["log"]
+
+
+def test_run_no_retry_when_clean(tmp_path: Path):
+    sim = NgspiceSimulator(binary=str(_fake_ngspice_counting(tmp_path, abort_first=0)))
+    rendered = Rendered(text="* deck\n.control\nrun\n.endc\n.end\n", filename="top.cir")
+    result = sim.run(rendered, tmp_path / "work")
+    assert result["ok"] is True
+    assert (tmp_path / "invocations.txt").read_text() == "1"
+    assert "retrying" not in result["log"]

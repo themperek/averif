@@ -1028,6 +1028,13 @@ sets `provenance.synthetic: true`.
 - **Seeded Monte Carlo:** Uses `.option seed=<seed>` with deterministic `reset`
   stepping inside `.control` so `agauss()` draws exact per-sample realizations
   (including `mc_first=i, mc_runs=1` for bisection pinning).
+- **Aborted transients:** ngspice can abort a transient mid-analysis
+  (`Timestep too small`, `run simulation(s) aborted`) yet exit 0 with a
+  truncated `.raw`. Log markers classify such runs as failed — never as a
+  clean "no event" waveform. Because abort-or-complete is chaotic in the
+  integration method while converged results agree to <1%, an aborted run
+  retries twice (other method trap↔gear, then plus `gmin=1e-11`) before
+  failing; retry notes land in `sim.log`.
 - **Routing:** `averif plan` labels `.cir` benches with `[simulator].default`
   and `.scs` benches (such as `stb.scs`) with `spectre`. A run uses the
   `--sim` engine for every check it evaluates. Under `--sim ngspice`, a

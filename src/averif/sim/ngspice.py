@@ -24,7 +24,10 @@ from averif.sim.common import (
 from averif.sim.raw import read_raw
 from averif.units import format_compact
 
-VERSION_TAG = "ngspice-osdi-mc-2"
+# Bump when deck rendering or failure classification changes: the tag is part
+# of the sim hash, so a bump invalidates cached sims judged by the old rules
+# (e.g. ngspice runs that aborted mid-analysis but exited 0 with a raw file).
+VERSION_TAG = "ngspice-osdi-mc-4"
 MC_SEED_BASE = 42
 
 _NOISE_LINE = re.compile(r"(?im)^\s*\.noise\b")
@@ -32,6 +35,54 @@ _OP_LINE = re.compile(r"(?im)^\s*\.op\b")
 _LIB_OR_INCLUDE = re.compile(
     r"""(?ix)^\s*(?P<cmd>\.lib|\.include)\s+(?P<q>["']?)(?P<path>[^\s"']+)(?P=q)(?P<rest>.*)$"""
 )
+# ngspice exits 0 even when an analysis aborts partway (e.g. timestep too
+# small during a transient), leaving a truncated .raw that looks like a
+# completed run. Any of these in the log means the waveform is incomplete
+# and the sim must count as failed, not as a clean "no event" result.
+_FATAL_LOG_MARKERS = (
+    "fatal error in ngspice",
+    "error: could not find library",
+    "simulation(s) aborted",
+    "timestep too small",
+)
+# Subset of fatal markers that an integration-method change can sidestep:
+# ngspice aborts a transient (timestep irrecoverable) yet exits 0, and whether
+# a given deck aborts is chaotic in the integration method (trap vs gear).
+_ABORT_LOG_MARKERS = ("simulation(s) aborted", "timestep too small")
+_METHOD_VALUE = re.compile(r"(?i)\bmethod\s*=\s*([a-z]+)")
+
+
+def _deck_method(deck_text: str) -> str | None:
+    """Integration method named by the deck's `.option` lines, if any."""
+    for line in deck_text.splitlines():
+        if line.strip().lower().startswith(".option"):
+            match = _METHOD_VALUE.search(line)
+            if match:
+                return match.group(1).lower()
+    return None
+
+
+def _with_retry_options(deck_text: str, *, method: str, gmin_floor: bool) -> str:
+    """Deck with the integration method set to `method` (rewritten in place
+    when the deck already selects one, else inserted before `.control`),
+    optionally plus a gmin floor line."""
+    lines = deck_text.splitlines()
+    replaced = False
+    for idx, line in enumerate(lines):
+        if line.strip().lower().startswith(".option") and _METHOD_VALUE.search(line):
+            lines[idx] = _METHOD_VALUE.sub(f"method={method}", line)
+            replaced = True
+    extra = [] if replaced else [f".option method={method}"]
+    if gmin_floor:
+        extra.append(".option gmin=1e-11")
+    if extra:
+        for idx, line in enumerate(lines):
+            if line.strip().lower().startswith(".control"):
+                lines[idx:idx] = extra
+                break
+        else:
+            lines.extend(extra)
+    return "\n".join(lines) + "\n"
 
 
 def resolve_ngspice_binary(binary: str = "ngspice") -> str:
@@ -213,22 +264,53 @@ class NgspiceSimulator:
         env["OMP_NUM_THREADS"] = threads
         env["OMP_THREAD_LIMIT"] = threads
         cmd = [self.binary, "-b", "-o", str(Path(work_dir) / "sim.log"), str(deck_path)]
-        returncode, log = run_sim_process(cmd, work_dir=Path(work_dir), env=env, timeout=600)
-        if returncode == 124 and "timed out" in log.lower():
-            return {
-                "ok": False,
-                "returncode": 124,
-                "log": f"ngspice {log}",
-                "raw_dir": raw_dir,
-            }
+
+        # ngspice can abort a transient mid-analysis (timestep too small) yet
+        # exit 0 with a truncated .raw. Whether a deck aborts is chaotic in
+        # the integration method, while converged waveforms agree between
+        # methods (trap vs gear) to well under a percent — so on an abort,
+        # retry up to twice: first with the other method, then with that
+        # method plus a gmin floor. Only abort markers trigger a retry.
+        deck_text = deck_path.read_text(encoding="utf-8")
+        retry_method = "trap" if _deck_method(deck_text) == "gear" else "gear"
+        notes: list[str] = []
+        returncode = 0
+        log = ""
+        for attempt in range(3):
+            returncode, log = run_sim_process(
+                cmd, work_dir=Path(work_dir), env=env, timeout=600
+            )
+            if returncode == 124 and "timed out" in log.lower():
+                return {
+                    "ok": False,
+                    "returncode": 124,
+                    "log": f"ngspice {log}",
+                    "raw_dir": raw_dir,
+                }
+            aborted = any(marker in log.lower() for marker in _ABORT_LOG_MARKERS)
+            if not aborted or attempt == 2:
+                break
+            deck_path.write_text(
+                _with_retry_options(
+                    deck_text, method=retry_method, gmin_floor=attempt == 1
+                ),
+                encoding="utf-8",
+            )
+            for stale in raw_dir.glob("*.raw"):
+                stale.unlink()
+            notes.append(
+                f"[averif] ngspice aborted on attempt {attempt + 1}; "
+                f"retrying with method={retry_method}"
+                + (" and gmin=1e-11" if attempt == 1 else "")
+            )
         raw_files = list(raw_dir.glob("*.raw"))
         log_l = log.lower()
-        fatal = "fatal error in ngspice" in log_l or "error: could not find library" in log_l
+        fatal = any(marker in log_l for marker in _FATAL_LOG_MARKERS)
         ok = returncode == 0 and bool(raw_files) and not fatal
         return {
             "ok": ok,
             "returncode": returncode,
-            "log": log,
+            "log": "\n".join([*notes, log]) if notes else log,
             "raw_dir": raw_dir,
             "analyses": {path.stem: str(path) for path in raw_files},
         }
