@@ -20,36 +20,17 @@ jobs:
 
   ci:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
+    container:
+      image: hpretl/iic-osic-tools:latest
+      options: --user root
     env:
-      OPENVAF_VERSION: "osdi_0.4-153-g2e066436"
+      PIP_BREAK_SYSTEM_PACKAGES: "1"
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-
-      - name: Build ngspice 47 from source
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential libreadline-dev libx11-dev libxaw7-dev libxt-dev libfontconfig1-dev libfreetype-dev
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/ngspice-47.tar.gz" "https://downloads.sourceforge.net/project/ngspice/ng-spice-rework/47/ngspice-47.tar.gz"
-          tar -xzf "$RUNNER_TEMP/ngspice-47.tar.gz" -C "$RUNNER_TEMP"
-          cd "$RUNNER_TEMP/ngspice-47"
-          CFLAGS="-I/usr/include/freetype2" ./configure --prefix="$RUNNER_TEMP/ngspice47" --enable-xspice --with-readline=yes
-          make -j"$(nproc)"
-          make install
-          echo "$RUNNER_TEMP/ngspice47/bin" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/ngspice47/bin/ngspice" -v | head -n 3
-
-      - name: Install openvaf-r (pinned)
-        run: |
-          f=openvaf-reloaded-$OPENVAF_VERSION-linux_x64.tar.gz
-          mkdir -p "$RUNNER_TEMP/openvaf"
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/openvaf.tar.gz" "https://fides.fe.uni-lj.si/openvaf/download/$f"
-          tar -xzf "$RUNNER_TEMP/openvaf.tar.gz" -C "$RUNNER_TEMP/openvaf"
-          echo "$RUNNER_TEMP/openvaf" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/openvaf/openvaf-r" --version
+      - run: echo "/foss/tools/ngspice/bin:/foss/tools/openvaf/bin" >> "$GITHUB_PATH"
+      - run: python3 --version; ngspice -v | head -n 3; openvaf-r --version
+      - run: python3 -m pip install --ignore-installed -e ".[dev]"
 
       - name: Compile IHP OSDI models (psp103)
         run: |
@@ -62,5 +43,4 @@ jobs:
         working-directory: examples/pdk/ihp_sg13g2
         run: ngspice -b smoke_mos.cir
 
-      - run: python -m pip install -e ".[dev]"
-      - run: python -m nox
+      - run: python3 -m nox
