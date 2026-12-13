@@ -31,7 +31,7 @@ binaries come from `PATH`.
 
 | Session | Runs |
 | :--- | :--- |
-| `nox` / `nox -s ci` (default) | unit + ngspice + examples on ngspice — the future CI command |
+| `nox` / `nox -s ci` (default) | unit + ngspice + examples on ngspice — the CI command (`.github/workflows/ci.yml`) |
 | `nox -s unit` | synthetic/fake/planner/deck tests, no simulator needed |
 | `nox -s ngspice` | all live ngspice tests |
 | `nox -s examples_ngspice` | smoke-run every example on ngspice |
