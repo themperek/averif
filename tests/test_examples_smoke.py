@@ -1,0 +1,145 @@
+"""Example smoke matrix: every runnable example, both engines, smoke profile only.
+
+Parametrized over (example, simulator); the simulator is the pytest mark, so
+``nox -s examples_ngspice`` selects the ngspice half and
+``nox -s examples_spectre`` the Spectre half (opt-in, see tests/conftest.py).
+Signoff/opt/MC sweeps stay in ``tests/test_full_flow.py``.
+
+Assertions are honest about known model limits: checks that are expected to
+evaluate but may legitimately FAIL (OTA ``S1`` gain limit vs calibrated SG13G2
+models) must be evaluated with a plausible value — never ``not_evaluated``,
+and limits in ``spec.py`` are not weakened to make them pass.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import pytest
+
+import averif
+from averif.report import scorecard_engine
+
+_EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+_DEFAULT_OSDI_DIR = _EXAMPLES / "pdk" / "ihp_sg13g2" / "osdi"
+
+
+def _has_osdi() -> bool:
+    env_dir = os.environ.get("AVERIF_OSDI_DIR")
+    osdi_dir = Path(env_dir) if env_dir else _DEFAULT_OSDI_DIR
+    return osdi_dir.is_dir() and any(osdi_dir.glob("psp103*.osdi"))
+
+
+_HAS_NGSPICE = shutil.which("ngspice") is not None
+_HAS_SPECTRE = shutil.which("spectre") is not None
+_HAS_OSDI = _has_osdi()
+
+
+@dataclass(frozen=True)
+class SmokeCase:
+    example: str
+    design: str | None
+    corner: str
+    needs_osdi: bool
+    checks: frozenset[str]  # exact smoke check set when known, else required subset
+    exact_checks: bool
+    pass_checks: frozenset[str]
+    may_fail_checks: frozenset[str] = field(default_factory=frozenset)
+    bands: dict[str, tuple[float, float]] = field(default_factory=dict)
+    expect_exit_zero: bool = True
+
+
+_CASES = [
+    SmokeCase(
+        example="ota_full_flow",
+        design="ota_5t",
+        corner="tt",
+        needs_osdi=False,
+        checks=frozenset({"P1", "OP1", "G1"}),
+        exact_checks=True,
+        pass_checks=frozenset({"P1", "OP1", "G1"}),
+    ),
+    SmokeCase(
+        example="ihp_ota_basic",
+        design="ota_5t",
+        corner="tt",
+        needs_osdi=True,
+        checks=frozenset({"S1", "P1", "OP1"}),
+        exact_checks=True,
+        pass_checks=frozenset({"P1", "OP1"}),
+        may_fail_checks=frozenset({"S1"}),  # calibrated gain ~23 dB < 38 dB spec (known limit)
+        bands={"S1": (15.0, 45.0), "OP1": (0.05, float("inf"))},
+        expect_exit_zero=False,
+    ),
+    SmokeCase(
+        example="ihp_comparator_adv",
+        design=None,
+        corner="tt",
+        needs_osdi=True,
+        checks=frozenset({"C1"}),
+        exact_checks=False,
+        pass_checks=frozenset({"C1"}),
+        bands={"C1": (50e-12, 350e-12)},
+    ),
+    SmokeCase(
+        example="ihp_pixel_fe",
+        design=None,
+        corner="tt",
+        needs_osdi=True,
+        checks=frozenset({"P1", "H1"}),
+        exact_checks=False,
+        pass_checks=frozenset({"P1", "H1"}),
+    ),
+]
+
+
+def _params():
+    for case in _CASES:
+        for simulator in ("ngspice", "spectre"):
+            if simulator == "ngspice":
+                available = _HAS_NGSPICE and (_HAS_OSDI if case.needs_osdi else True)
+                reason = "ngspice or compiled IHP OSDI not available"
+                marks = [pytest.mark.ngspice, pytest.mark.skipif(not available, reason=reason)]
+            else:
+                marks = [
+                    pytest.mark.spectre,
+                    pytest.mark.skipif(not _HAS_SPECTRE, reason="spectre not available"),
+                ]
+            yield pytest.param(case, simulator, marks=marks, id=f"{case.example}-{simulator}")
+
+
+def _check_map(scorecard: dict) -> dict[str, dict]:
+    return {item["id"]: item for item in scorecard["checks"]}
+
+
+@pytest.mark.parametrize(("case", "simulator"), list(_params()))
+def test_example_smoke(case: SmokeCase, simulator: str, examples_workspace: dict[str, Path]):
+    res = averif.run(
+        case.design,
+        root=examples_workspace[case.example],
+        profile="smoke",
+        corner=case.corner,
+        simulator=simulator,
+    )
+    if case.expect_exit_zero:
+        assert res.exit_code == 0
+    assert scorecard_engine(res.scorecard) == simulator
+    assert not res.scorecard["provenance"].get("synthetic", False), "fake-engine run is not a smoke result"
+
+    checks = _check_map(res.scorecard)
+    if case.exact_checks:
+        assert set(checks) == set(case.checks)
+    else:
+        assert set(case.checks) <= set(checks)
+
+    for cid in case.pass_checks:
+        assert checks[cid]["status"] == "PASS", f"{case.example}/{simulator} {cid}: {checks[cid]}"
+    for cid in case.may_fail_checks:
+        assert checks[cid]["status"] in ("PASS", "FAIL"), (
+            f"{case.example}/{simulator} {cid} must be evaluated, got {checks[cid]}"
+        )
+    for cid, (lo, hi) in case.bands.items():
+        assert lo < checks[cid]["value"] < hi, f"{case.example}/{simulator} {cid}: {checks[cid]}"

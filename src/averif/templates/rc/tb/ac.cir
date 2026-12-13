@@ -1,0 +1,3 @@
+* AC stimulus of 1 V. The output magnitude is |H(f)|.
+Vin in 0 DC 0 AC 1
+Xdut in out rc_lowpass r={r} c={c}

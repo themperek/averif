@@ -1,0 +1,3 @@
+* ngspice corner mc — Open-PDK mos_tt_mismatch + cap_typ_mismatch (local mismatch only)
+.lib 'cornerMOSlv.lib' mos_tt_mismatch
+.lib 'cornerCAP.lib' cap_typ_mismatch

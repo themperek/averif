@@ -1,0 +1,7 @@
+* Supply AC injection testbench for PSRR (1 V AC on Vdd).
+Vdd vdd 0 {vdd} ac=1
+Vip inp 0 {vcm}
+Vin inn 0 {vcm}
+Xota inp inn out vdd 0 ota_5t ibias={ibias}
+Cload out 0 {cload}
+.nodeset v(out)={vcm}

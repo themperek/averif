@@ -1,0 +1,22 @@
+[project]
+name = "ihp_comparator_adv"
+
+[simulator]
+default = "ngspice"             # Portable .cir benches; override with --sim spectre
+max_jobs = 8
+slots_dir = "~/.averif/slots"
+
+[simulator.fake]
+# Analytic stand-in for this example. Not a simulation of the netlist.
+model = "comparator"
+
+[corners]
+default = ["tt"]
+files = { tt = "../pdk/ihp_sg13g2/tt.scs", ss = "../pdk/ihp_sg13g2/ss.scs", ff = "../pdk/ihp_sg13g2/ff.scs", mc = "../pdk/ihp_sg13g2/mc.scs" }
+
+[corners.ngspice]
+# Real Open-PDK LV MOS corners (cornerMOSlv.lib mos_tt / mos_ss / mos_ff / mismatch).
+files = { tt = "../pdk/ihp_sg13g2/tt.cir", ss = "../pdk/ihp_sg13g2/ss.cir", ff = "../pdk/ihp_sg13g2/ff.cir", mc = "../pdk/ihp_sg13g2/mc.cir" }
+
+[store]
+path = "store"

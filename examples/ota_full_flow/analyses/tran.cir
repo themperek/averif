@@ -1,0 +1,2 @@
+* Unity-gain step transient response
+.tran 1n {tstop}

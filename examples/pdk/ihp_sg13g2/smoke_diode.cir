@@ -1,0 +1,9 @@
+* Smoke: IHP dantenna under ngspice (no OSDI).
+.include 'models/diodes.lib'
+Va a 0 0.5
+Xdut a 0 dantenna l=780n w=780n
+.control
+op
+print v(a) i(Va)
+.endc
+.end

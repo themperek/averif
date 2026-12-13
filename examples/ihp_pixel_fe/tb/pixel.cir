@@ -1,0 +1,33 @@
+* One pixel of the matrix with its column periphery emulated by ideal DACs.
+*
+* Periphery (supply vddp, not counted as pixel power):
+*   current DACs  -> column_bias diodes -> vbp_pre, vbp_krum, vbn_disc, vbn_trim
+*   voltage DACs  -> vcasc, vfbk, vthr
+*   config bits   -> b0..b4 (trim code), pol (0 = electrons, vdd = holes)
+* Sensor: detector capacitance, leakage, and a 2 ns triangular charge pulse at
+* 20 ns. Positive iqin collects electrons (charge leaves pad), negative holes.
+* Iqin also carries the unit AC drive that refers .noise to the input.
+Vddp vddp 0 {vdd}
+Vdda vdda 0 {vdd}
+Xbias vddp 0 vbp_pre vbp_krum vbn_disc vbn_trim column_bias
+Iipre  vbp_pre  0 {ipre}
+Iikrum vbp_krum 0 {ikrum}
+Iidisc vddp vbn_disc {idisc}
+Iitrim vddp vbn_trim {itrim}
+Vcasc vcasc 0 {vcasc}
+Vfbk  vfbk  0 {vfbk}
+Vthr  vthr  0 {vthr}
+Vb0 b0 0 {b0}
+Vb1 b1 0 {b1}
+Vb2 b2 0 {b2}
+Vb3 b3 0 {b3}
+Vb4 b4 0 {b4}
+Vpol pol 0 {pol}
+
+Cdet  pad 0 {cdet}
+Ileak pad 0 {ileak}
+Iqin  pad 0 dc 0 ac 1 pwl(0 0 20n 0 21n {iqin} 22n 0)
+
+Xpix pad out csa_out vdda 0 vthr vfbk vcasc vbp_pre vbp_krum vbn_disc vbn_trim
++ b0 b1 b2 b3 b4 pol pixel_fe
+Cload out 0 {cload}

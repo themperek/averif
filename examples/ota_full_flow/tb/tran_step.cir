@@ -1,0 +1,5 @@
+* Unity-gain closed-loop transient step testbench (slew rate, settling, delay).
+Vdd vdd 0 {vdd}
+Vin_step inp 0 pwl(0 'vcm-vstep/2+vos' 49n 'vcm-vstep/2+vos' 50n 'vcm+vstep/2+vos' {tstop} 'vcm+vstep/2+vos')
+Xota inp out out vdd 0 ota_5t ibias={ibias}
+Cload out 0 {cload}

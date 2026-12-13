@@ -1,0 +1,7 @@
+* Common-mode AC injection testbench for CMRR (1 V AC on both inputs).
+Vdd vdd 0 {vdd}
+Vip inp 0 {vcm} ac=1
+Vin inn 0 {vcm} ac=1
+Xota inp inn out vdd 0 ota_5t ibias={ibias}
+Cload out 0 {cload}
+.nodeset v(out)={vcm}

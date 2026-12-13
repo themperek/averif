@@ -1,0 +1,12 @@
+// Closed-loop unity-gain stability testbench for ota_5t.
+// Spectre `iprobe` sits in the feedback path; stb must stay in its own sim
+// request because the probe changes loop loading vs open-loop AC.
+// Identifier tokens only; native expressions such as {vcm + vos/2} stay intact.
+Vdd vdd 0 {vdd}
+Vip inp 0 {vcm}
+Xota inp inn out vdd 0 ota_5t ibias={ibias}
+Cload out 0 {cload}
+
+simulator lang=spectre
+{feedback_probe} (out inn) iprobe
+nodeset out={vcm}

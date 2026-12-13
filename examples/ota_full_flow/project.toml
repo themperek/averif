@@ -1,0 +1,27 @@
+[project]
+name = "ota_full_flow"
+description = "Self-contained Level-1 5T OTA full-flow reference for ngspice and Spectre"
+
+[simulator]
+default = "ngspice"             # Portable .cir checks run on both ngspice and Spectre; stb.scs routes to Spectre
+max_jobs = 8
+slots_dir = "~/.averif/slots"
+
+[simulator.ngspice]
+binary = "ngspice"
+options = { reltol = "1e-4", abstol = "1e-12" }
+
+[simulator.spectre]
+binary = "spectre"
+rawfmt = "psfbin"
+options = { reltol = "1e-5", vabstol = "1e-8", iabstol = "1e-13" }
+
+[corners]
+default = ["tt"]
+files = { tt = "models/tt.scs", ss = "models/ss.scs", ff = "models/ff.scs", mc = "models/mc.scs" }
+
+[corners.ngspice]
+files = { tt = "models/tt.cir", ss = "models/ss.cir", ff = "models/ff.cir", mc = "models/mc.cir" }
+
+[store]
+path = "store"

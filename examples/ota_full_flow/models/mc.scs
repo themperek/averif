@@ -1,0 +1,29 @@
+// Self-contained Level-1 MOS models — Monte Carlo corner (mc) for Spectre.
+// Matches models/mc.cir: 5 mV (1-sigma) per-instance gate offset under mismatch,
+// plus 5% global transconductance variation under process/all.
+simulator lang=spectre
+parameters dvto_n=0 dvto_p=0 kp_scale=1.0
+model nch mos1 type=n vto=0.45 kp=120u*kp_scale lambda=0.04 gamma=0.4 phi=0.7 tox=1e-7 cj=1e-4 cgdo=2e-10 cgso=2e-10 noisemod=3 kf=1e-25 af=1
+model pch mos1 type=p vto=-0.45 kp=40u*kp_scale lambda=0.05 gamma=0.4 phi=0.7 tox=1e-7 cj=1e-4 cgdo=2e-10 cgso=2e-10 noisemod=3 kf=1e-25 af=1
+
+subckt nch_mos (d g s b)
+    parameters w=4u l=2u
+    Vmis (g gi) vsource dc=dvto_n
+    M1 (d gi s b) nch w=w l=l
+ends nch_mos
+
+subckt pch_mos (d g s b)
+    parameters w=8u l=2u
+    Vmis (g gi) vsource dc=dvto_p
+    M1 (d gi s b) pch w=w l=l
+ends pch_mos
+
+statistics {
+    mismatch {
+        vary dvto_n dist=gauss std=5m
+        vary dvto_p dist=gauss std=5m
+    }
+    process {
+        vary kp_scale dist=gauss std=0.05
+    }
+}

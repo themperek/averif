@@ -1,0 +1,9 @@
+* Open-loop AC / operating-point testbench for ota_5t.
+* Averif substitutes identifier tokens for vdd, vcm, cload, and ibias.
+Vdd vdd 0 {vdd}
+Vip inp 0 {vcm} ac=1
+Vin inn 0 {vcm} ac=0
+Xota inp inn out vdd 0 ota_5t ibias={ibias}
+Cload out 0 {cload}
+* Open loop: start the high-gain output near mid-rail.
+.nodeset v(out)={vcm}

@@ -1,0 +1,9 @@
+* Single-cycle StrongARM strobe bench (portable SPICE + Spectre spice lang).
+* Use quoted expressions so Spectre accepts param math on sources.
+Vdd  vdd 0 {vdd}
+Vclk clk 0 pwl(0 0 0.48n 0 0.5n {vdd} {tstop} {vdd})
+Vip  inp 0 'vcm+vos/2'
+Vin  inn 0 'vcm-vos/2'
+Xdut clk inp inn outp outn vdd 0 comparator
+Cloadp outp 0 {cload}
+Cloadn outn 0 {cload}

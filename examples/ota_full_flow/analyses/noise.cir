@@ -1,0 +1,2 @@
+* Output noise density referred to differential input source Vip (use 100e6: in SPICE, M=milli)
+.noise v(out) Vip dec 20 10 100e6

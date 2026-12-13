@@ -1,0 +1,30 @@
+name = "latched_comparator"
+description = "StrongARM dynamic latched comparator in IHP SG13G2"
+netlist = "dut/dut.cir"
+
+[testbenches]
+tb_latch    = "tb/latch.cir"          # Single-cycle decision & propagation delay
+tb_recovery = "tb/recovery.cir"       # Two-cycle overdrive recovery
+
+[analyses]
+tran_strobe   = "tb_latch"
+tran_recovery = "tb_recovery"
+
+[roles]
+clock    = "clk"
+input_p  = "inp"
+input_n  = "inn"
+output_p = "outp"
+output_n = "outn"
+vdd      = "vdd"
+
+[parameters]
+temperature   = "27"
+vdd           = "1.2"
+vcm           = "0.6"
+vos           = "0"
+vos_sat       = "-0.5"
+vos_small     = "0.01"
+trise         = "20p"
+cload         = "5f"
+tstop         = "2.5n"

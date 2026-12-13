@@ -1,0 +1,2 @@
+// Spectre closed-loop stability analysis via iprobe
+stb stb start=1 stop=1G dec=20 probe={feedback_probe}

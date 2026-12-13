@@ -1,0 +1,54 @@
+# Examples
+
+The first project is not in this directory. `averif init hello` writes an RC
+low-pass that runs on stock ngspice. `averif init amp --template ota` writes
+a level-1 MOS amplifier. 
+
+The projects below are the runnable examples.
+
+- **`ota_full_flow/`** — Self-contained Level-1 5T OTA full-flow reference
+  (`ota_5t` + `ota_5t_wide`, **no PDK / no OSDI required**). Exercises every
+  portable SPICE analysis (`.op`, `.ac`, `.noise`, `.dc`, `.tran`, PSRR, CMRR,
+  local-mismatch MC bisection, `ctx.need`, `@figure`, `@analytic`) on **both**
+  `ngspice` and `spectre`, plus Spectre-native `stb`/`iprobe` (`tb/stb.scs`).
+  Backed by the dual-engine full-flow test suite in `tests/test_full_flow.py`.
+
+The IHP SG13G2 projects below use the Open PDK subset in `pdk/ihp_sg13g2/`.
+ngspice MOS needs compiled `osdi/psp103*.osdi`. `averif doctor` prints the
+`openvaf-r` commands. [iic-osic-tools](https://github.com/iic-jku/iic-osic-tools)
+provides that compiler. Spectre uses `ahdl_include`
+and does not need the OSDI files.
+
+For the smoke → sweep → signoff loop, see
+[`../docs/typical_workflow.md`](../docs/typical_workflow.md).
+
+1. **`pdk/ihp_sg13g2/`** — Minimal Open-PDK subset (LV MOS libs + PSP VA,
+   diodes, HBT, corner wrappers). ngspice MOS needs compiled
+   `osdi/psp103*.osdi` (`openvaf-r` from the container image; see root
+   `README.md` / PDK `README.md`). Spectre uses `ahdl_include` instead.
+2. **`ihp_ota_basic/`** — 5-transistor differential OTA (multi-design demo):
+   - Layout: shared `dut/` / `tb/` / `analyses/` / `spec.py` / `project.toml`,
+     with `designs/ota_5t/` and twin `designs/ota_5t_wide/` (`dut/dut_wide.cir`,
+     `based_on = "ota_5t"`). Comparator stays flat `design.toml`.
+   - `spec.py` calls built-in `averif.lib` measures directly (zero custom
+     `measures.py` boilerplate).
+   - Combines a portable SPICE testbench (`tb/ac_op.cir`, runs on `ngspice`)
+     with a Spectre-native stability testbench (`tb/stb.scs` using `iprobe` for
+     `stb`, auto-routed to `spectre`).
+3. **`ihp_comparator_adv/`** — Dynamic StrongARM latched comparator
+   (`latched_comparator`):
+   - Same `dut/` + `tb/` + `analyses/` layout (`dut/dut.cir`, `tb/latch.cir`,
+     `tb/recovery.cir`). Real IHP LV MOS netlist (not a placeholder).
+   - `measures.py`: `input_offset` (`ctx.bisect`), `prop_delay` /
+     `overdrive_recovery` (`ctx.need` + marks).
+   - Engines: `--sim fake` is an analytic stand-in (the scorecard says
+     `synthetic data`; C1 intentionally fails the 100 ps limit); `--sim ngspice`
+     evaluates on OSDI (C1/R1 may **FAIL** honestly on the calibrated cards).
+   - `tests/test_measures.py` uses `SyntheticContext` (no simulator license).
+4. **`ihp_pixel_fe/`** — Timepix3-style hybrid pixel front-end (`pixel_fe`):
+   - CSA with Krummenacher feedback, three-stage discriminator with a 5-bit
+     trim DAC, digital polarity; biases from column DACs; PDK devices only.
+   - Measures with bisections and searches: global threshold calibration,
+     per-pixel test-pulse equalization in Monte Carlo, ToT/ToA, ENC.
+   - ngspice `--profile signoff` **FAIL** (R1 323 eV, one Monte Carlo pixel).
+     See [`ihp_pixel_fe/README.md`](ihp_pixel_fe/README.md).

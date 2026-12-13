@@ -1,0 +1,22 @@
+[project]
+name = "ihp_ota_basic"
+
+[simulator]
+default = "ngspice"             # SPICE .cir checks run in ngspice; .scs checks route to spectre
+max_jobs = 8
+slots_dir = "~/.averif/slots"
+
+[simulator.fake]
+# Analytic stand-in for this example. Not a simulation of the netlist.
+model = "ota"
+
+[corners]
+default = ["tt"]
+files = { tt = "../pdk/ihp_sg13g2/tt.scs", ss = "../pdk/ihp_sg13g2/ss.scs", ff = "../pdk/ihp_sg13g2/ff.scs" }
+
+[corners.ngspice]
+# Real Open-PDK LV MOS corners (cornerMOSlv.lib sections).
+files = { tt = "../pdk/ihp_sg13g2/tt.cir", ss = "../pdk/ihp_sg13g2/ss.cir", ff = "../pdk/ihp_sg13g2/ff.cir" }
+
+[store]
+path = "store"

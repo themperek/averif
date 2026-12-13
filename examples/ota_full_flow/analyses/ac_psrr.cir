@@ -1,0 +1,2 @@
+* Supply-rejection AC sweep
+.ac dec 20 1 1G

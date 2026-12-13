@@ -1,0 +1,3 @@
+* Tight tolerances: threshold bisections resolve ~0.05 mV at the CSA output.
+.option reltol=1e-4
+.tran 0.2n {tstop} 0 1n

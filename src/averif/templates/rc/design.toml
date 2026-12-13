@@ -1,0 +1,16 @@
+name = "TEMPLATE"
+description = "RC low-pass filter. No PDK and no corner files."
+netlist = "dut/dut.cir"
+
+[testbenches]
+tb_ac = "tb/ac.cir"
+
+[analyses]
+ac = "tb_ac"
+
+[roles]
+output = "out"
+
+[parameters]
+r = "1k"
+c = "159n"

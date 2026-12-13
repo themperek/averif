@@ -1,0 +1,14 @@
+* 5T OTA twin: wider differential pair (topology A/B demo for multi-design).
+* Same pinout / subckt name so shared testbenches still instantiate ota_5t.
+.subckt ota_5t inp inn out vdd vss ibias=20u
+* Bias mirror
+Ibias vdd nbias ibias
+XM6 nbias nbias vss vss sg13_lv_nmos w=8u l=0.5u ng=1
+XM5 tail  nbias vss vss sg13_lv_nmos w=8u l=0.5u ng=1
+* Differential pair (2x W vs reference)
+XM1 nd1 inp tail vss sg13_lv_nmos w=8u l=0.5u ng=1
+XM2 out inn tail vss sg13_lv_nmos w=8u l=0.5u ng=1
+* PMOS current-mirror load
+XM3 nd1 nd1 vdd vdd sg13_lv_pmos w=8u l=0.5u ng=1
+XM4 out nd1 vdd vdd sg13_lv_pmos w=8u l=0.5u ng=1
+.ends ota_5t

@@ -1,0 +1,8 @@
+* Open-loop DC OP / AC / Noise / DC-transfer / Offset-bisection testbench.
+* Portable SPICE: runs identically in ngspice and Spectre (simulator lang=spice).
+Vdd vdd 0 {vdd}
+Vip inp 0 'vcm+vos/2' ac=1
+Vin inn 0 'vcm-vos/2' ac=0
+Xota inp inn out vdd 0 ota_5t ibias={ibias}
+Cload out 0 {cload}
+.nodeset v(out)={vcm}

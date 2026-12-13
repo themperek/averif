@@ -1,0 +1,7 @@
+* Unity-gain stability bench with Tian dual-injection probe (ngspice + Spectre).
+Vdd vdd 0 {vdd}
+Vinp inp 0 {vcm}
+Xdut inp inn out vdd 0 ota ibias={ibias}
+Cload out 0 {cload}
+Vinj inn out DC 0 AC {ac_v}
+Iinj 0 inn DC 0 AC {ac_i}

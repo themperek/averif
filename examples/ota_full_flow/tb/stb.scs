@@ -1,0 +1,10 @@
+// Closed-loop unity-gain stability testbench (Spectre-native iprobe + stb).
+// Stays NOT_EVALUATED under --sim ngspice; runs under --sim spectre.
+Vdd vdd 0 {vdd}
+Vip inp 0 {vcm}
+Xota inp inn out vdd 0 ota_5t ibias={ibias}
+Cload out 0 {cload}
+
+simulator lang=spectre
+{feedback_probe} (out inn) iprobe
+nodeset out={vcm}

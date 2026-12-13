@@ -1,0 +1,8 @@
+[project]
+name = "TEMPLATE"
+
+[simulator]
+default = "ngspice"
+
+[store]
+path = "store"

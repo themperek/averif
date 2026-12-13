@@ -1,0 +1,80 @@
+* 5-transistor NMOS-input differential OTA with diode bias device (6 transistors).
+* @RNL(type="header") {
+*   @VERSION("0.4");
+*   @USE-PACKAGE(name="rnl-std-all", version="0.4");
+*   @DEVICE(name="X*", model="nch_mos", terminals=["d", "g", "s", "b"]);
+*   @DEVICE(name="X*", model="pch_mos", terminals=["d", "g", "s", "b"])
+* }
+* inp drives XM1 on the diode-connected mirror side, so inp is non-inverting (+).
+.subckt ota_5t inp inn out vdd vss ibias=20u
+* Bias current mirror (1:1 tail)
+Ibias vdd nbias ibias
+XM6 nbias nbias vss vss nch_mos w=16u l=2u
+XM5 tail  nbias vss vss nch_mos w=16u l=2u
+* Differential pair
+XM1 mirror inp tail vss nch_mos w=16u l=2u
+XM2 out    inn tail vss nch_mos w=16u l=2u
+* PMOS active current-mirror load
+XM3 mirror mirror vdd vdd pch_mos w=32u l=2u
+XM4 out    mirror vdd vdd pch_mos w=32u l=2u
+* @RNL {
+*   # @SELECT-INSTANCE(model="nch_mos", recursive=true) => @SET-SYMBOL(terminals=[[1, "d"], [2, "g"], [3, "s"]]) $NMOS;
+*   # @SELECT-INSTANCE(model="pch_mos", recursive=true) => @SET-SYMBOL(terminals=[[1, "d"], [2, "g"], [3, "s"]]) $PMOS;
+*   # @SELECT-INSTANCE(name="XM*", recursive=true) => @TEXT("", key="model");
+*   &vdd @ADD-TO $SUPPLY_NET_SET;
+*   &vss @ADD-TO $GROUND_NET_SET;
+*   $SUPPLY_NET_SET @REMOVE-FROM $PORT_FILL_SET;
+*   $GROUND_NET_SET @REMOVE-FROM $PORT_FILL_SET;
+*
+*   #XM3 @PLACE(-5, 13) => @ORIENT("MY");
+*   #XM4 @PLACE(5, 13);
+*   #XM1 @PLACE(-5, 5);
+*   #XM2 @PLACE(5, 5) => @ORIENT("MY");
+*   #XM5 @PLACE(0, -8);
+*   #Ibias @PLACE(-12, -3);
+*   #XM6 @PLACE(-12, -8) => @ORIENT("MY");
+*
+*   %pvdd = $SUPPLY @ATTACH &vdd => @PLACE(0, 17);
+*   &vdd @WIRE {#XM3:s (-5, 17) %pvdd::pin (5, 17) #XM4:s};
+*   $JUNCTION @ATTACH %pvdd::pin => @PLACE(0, 17);
+*   %pvddb = $SUPPLY @ATTACH &vdd => @PLACE(-12, 0);
+*   &vdd @WIRE {#Ibias:p %pvddb::pin};
+*
+*   %jm = (0, 13);
+*   %jmd = (-5, 9);
+*   &mirror @WIRE {#XM3:g %jm #XM4:g};
+*   &mirror @WIRE {#XM3:d %jmd #XM1:d};
+*   &mirror @WIRE {%jm (0, 9) %jmd};
+*   $JUNCTION @ATTACH %jm => @PLACE(0, 13);
+*   $JUNCTION @ATTACH %jmd => @PLACE(-5, 9);
+*
+*   %jout = (5, 9);
+*   %pout = $IO_PORT @ATTACH &out => @ORIENT("MY") => @PLACE(12, 9);
+*   &out @WIRE {#XM4:d %jout #XM2:d};
+*   &out @WIRE {%jout %pout::pin};
+*   $JUNCTION @ATTACH %jout => @PLACE(5, 9);
+*
+*   %jtail = (0, -2);
+*   &tail @WIRE {#XM1:s (-5, -2) %jtail (5, -2) #XM2:s};
+*   &tail @WIRE {%jtail #XM5:d};
+*   $JUNCTION @ATTACH %jtail => @PLACE(0, -2);
+*
+*   %jnb = (-12, -5);
+*   %jnbg = (-6, -8);
+*   &nbias @WIRE {#Ibias:n %jnb #XM6:d};
+*   &nbias @WIRE {#XM6:g %jnbg #XM5:g};
+*   &nbias @WIRE {%jnb (-6, -5) %jnbg};
+*   $JUNCTION @ATTACH %jnb => @PLACE(-12, -5);
+*   $JUNCTION @ATTACH %jnbg => @PLACE(-6, -8);
+*
+*   %g6 = $GROUND @ATTACH &vss => @PLACE(-12, -12);
+*   %g5 = $GROUND @ATTACH &vss => @PLACE(0, -12);
+*   &vss @WIRE {#XM6:s %g6::pin};
+*   &vss @WIRE {#XM5:s %g5::pin};
+*
+*   %pinp = $IO_PORT @ATTACH &inp => @PLACE(-12, 5);
+*   %pinn = $IO_PORT @ATTACH &inn => @ORIENT("MY") => @PLACE(12, 5);
+*   &inp @WIRE {%pinp::pin #XM1:g};
+*   &inn @WIRE {%pinn::pin #XM2:g};
+* }
+.ends ota_5t

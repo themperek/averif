@@ -1,0 +1,138 @@
+"""Shared helpers for simulator adapters (deck tokens, signal lookup, wave I/O)."""
+
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+from typing import Any, Iterable
+
+import numpy as np
+
+from averif.executor.local import run_subprocess
+from averif.measure import Wave
+from averif.sim.base import Rendered, SimRequest
+from averif.units import format_compact
+
+
+def substitution_values(request: SimRequest, temperature: float) -> dict[str, str]:
+    """Build `{name}` substitution mapping from request parameters and resolved roles."""
+    values = {name: format_compact(float(value)) for name, value in request.params.items()}
+    values.setdefault("temperature", format_compact(float(temperature)))
+    for token, net in request.resolved.items():
+        values[token] = net
+        if token.startswith("role:"):
+            values[token.split(":", 1)[1]] = net
+        if ":" not in token:
+            values.setdefault(token, net)
+    return values
+
+
+def lookup_signal(arrays: dict[str, Any], aliases: Iterable[str]) -> Any:
+    """Exact then case-insensitive lookup across candidate signal aliases."""
+    alias_list = list(aliases)
+    for alias in alias_list:
+        if alias in arrays:
+            return arrays[alias]
+    lower = {key.lower(): key for key in arrays}
+    for alias in alias_list:
+        key = lower.get(alias.lower())
+        if key is not None:
+            return arrays[key]
+    return None
+
+
+def broadcast_wave(
+    x: Any,
+    y: Any,
+    phase: Any = None,
+    *,
+    source: str = "",
+    signal: str = "",
+    collapse_scalar_x: bool = False,
+) -> Wave:
+    """Normalize `(x, y, phase)` arrays to float `Wave`, handling single-point OP broadcasts."""
+    x_arr = np.asarray(x, dtype=float)
+    y_arr = np.asarray(y, dtype=float)
+    if len(y_arr) == 1 and len(x_arr) != 1:
+        y_arr = np.full(len(x_arr), float(y_arr[0]), dtype=float)
+    if len(x_arr) != len(y_arr):
+        if len(y_arr) == 1:
+            x_arr = np.asarray([0.0], dtype=float)
+        elif collapse_scalar_x and len(x_arr) == 1:
+            x_arr = np.asarray([0.0], dtype=float)
+            y_arr = np.asarray([float(y_arr[0])], dtype=float)
+        else:
+            raise ValueError(f"{source}: x/y length mismatch for {signal!r}")
+    phase_arr = None if phase is None else np.asarray(phase, dtype=float)
+    return Wave(x_arr, y_arr, phase_arr)
+
+
+def prepare_work_dir(rendered: Rendered, work_dir: Path) -> tuple[Path, Path]:
+    """Create `work_dir`, write the rendered deck, and recreate a clean `raw/` directory."""
+    work_dir = Path(work_dir)
+    work_dir.mkdir(parents=True, exist_ok=True)
+    deck_path = work_dir / rendered.filename
+    deck_path.write_text(rendered.text, encoding="utf-8")
+    raw_dir = work_dir / "raw"
+    if raw_dir.exists():
+        shutil.rmtree(raw_dir)
+    raw_dir.mkdir(parents=True)
+    return deck_path, raw_dir
+
+
+def merge_sim_log(work_dir: Path, stdout: str, stderr: str) -> str:
+    """Combine subprocess stdout/stderr with `work_dir/sim.log` when present."""
+    parts = [stdout or "", stderr or ""]
+    log_file = Path(work_dir) / "sim.log"
+    if log_file.is_file():
+        parts.append(log_file.read_text(encoding="utf-8", errors="replace"))
+    return "\n".join(part for part in parts if part)
+
+
+def run_sim_process(
+    cmd: list[str],
+    *,
+    work_dir: Path,
+    env: dict[str, str],
+    timeout: float,
+) -> tuple[int, str]:
+    """Run a simulator command via `executor.local.run_subprocess` and return `(returncode, log)`."""
+    outcome = run_subprocess(cmd, cwd=work_dir, env=env, timeout=timeout)
+    log = merge_sim_log(work_dir, outcome.get("stdout") or "", outcome.get("stderr") or "")
+    if not log and outcome.get("log"):
+        log = str(outcome["log"])
+    return int(outcome["returncode"]), log
+
+
+def save_npz_waves(path: Path, waves: dict[str, Wave]) -> None:
+    """Persist a `{name: Wave}` dictionary as `<path>` (`.npz`) + sibling `.json`."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    arrays: dict[str, np.ndarray] = {}
+    names = list(waves)
+    phase_flags: list[bool] = []
+    for index, name in enumerate(names):
+        wave = waves[name]
+        arrays[f"x{index}"] = wave.x
+        arrays[f"y{index}"] = wave.y
+        phase_flags.append(wave.phase is not None)
+        if wave.phase is not None:
+            arrays[f"p{index}"] = wave.phase
+    path.with_suffix(".json").write_text(
+        json.dumps({"names": names, "phase": phase_flags}),
+        encoding="utf-8",
+    )
+    np.savez(path, **arrays)
+
+
+def load_npz_waves(path: Path) -> dict[str, Wave]:
+    """Load waves written by :func:`save_npz_waves`."""
+    path = Path(path)
+    meta = json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
+    with np.load(path) as data:
+        waves: dict[str, Wave] = {}
+        for index, name in enumerate(meta["names"]):
+            phase = np.array(data[f"p{index}"]) if meta["phase"][index] else None
+            waves[name] = Wave(np.array(data[f"x{index}"]), np.array(data[f"y{index}"]), phase)
+    return waves

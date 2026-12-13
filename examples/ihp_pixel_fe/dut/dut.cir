@@ -1,0 +1,486 @@
+* Hybrid-pixel analog front-end in the style of Timepix3 (IHP SG13G2 LV MOS, 1.2 V).
+* @RNL(type="header") {
+*   @VERSION("0.4");
+*   @USE-PACKAGE(name="rnl-std-all", version="0.4");
+*   @DEVICE(name="X*", model="sg13_lv_nmos", terminals=["d", "g", "s", "b"]);
+*   @DEVICE(name="X*", model="sg13_lv_pmos", terminals=["d", "g", "s", "b"]);
+*   @DEVICE(name="X*", model="cap_cmim", terminals=["p", "n"])
+* }
+* @RNL { # @SELECT-PIN(recursive=true) => @REMOVE-FROM $LABEL_FILL_SET; $SUPPLY_NET_SET @REMOVE-FROM $PORT_FILL_SET; $GROUND_NET_SET @REMOVE-FROM $PORT_FILL_SET }
+* @RNL {
+*   # @SELECT-INSTANCE(model="sg13_lv_nmos", recursive=true) => @SET-SYMBOL(terminals=[[1, "d"], [2, "g"], [3, "s"]]) $NMOS;
+*   # @SELECT-INSTANCE(model="sg13_lv_pmos", recursive=true) => @SET-SYMBOL(terminals=[[1, "d"], [2, "g"], [3, "s"]]) $PMOS;
+*   # @SELECT-INSTANCE(model="cap_cmim", recursive=true) => @SET-SYMBOL(terminals=[[1, "p"], [2, "n"]]) $CAPACITOR;
+*   # @SELECT-INSTANCE(model="pixel_inv", recursive=true) => @SET-SYMBOL(terminals=[[1, "a"], [2, "y"]]) $INVERTER;
+*   # @SELECT-INSTANCE(model="sg13_lv_nmos", recursive=true) => @TEXT("${name}", key="name");
+*   # @SELECT-INSTANCE(model="sg13_lv_pmos", recursive=true) => @TEXT("${name}", key="name");
+*   # @SELECT-INSTANCE(model="sg13_lv_nmos", recursive=true) => @TEXT("${w}/${l}", key="model");
+*   # @SELECT-INSTANCE(model="sg13_lv_pmos", recursive=true) => @TEXT("${w}/${l}", key="model")
+* }
+*
+* Signal chain (De Gaspari et al., JINST 9 C01037, 2014):
+*   pad -> CSA (cascoded NMOS input, MIM Cf) with Krummenacher feedback
+*       -> continuous two-stage discriminator: diode-loaded preamp carrying the
+*          5-bit trim DAC, mirror-loaded gain stage, PMOS gain stage
+*       -> buffer -> digital polarity XOR -> out
+*
+* Hierarchy (electrical content unchanged; only packaging):
+*   pixel_fe
+*     pre_amp              flat: CSA + Krummenacher
+*     comparator           flat: disc stages 1-3 (d1/d2 out for trim)
+*     pixel_trim_dac       5-bit steered trim sinks
+*     pixel_pol_xor        hit XOR polarity
+*   pixel_inv, column_bias
+*
+* Every device is a PDK device (sg13_lv_nmos / sg13_lv_pmos / cap_cmim).
+* Biases come from the column periphery as gate voltages (current DACs into
+* column_bias below) and DC levels (voltage DACs: vcasc, vfbk, vthr).
+*
+* Ports:
+*   pad      sensor input                 out      hit (1 while over threshold)
+*   csa_out  CSA output (probe)           vdda/gnda analog supply
+*   vthr     global threshold (V-DAC)     vfbk     CSA baseline (V-DAC)
+*   vcasc    CSA cascode gate (V-DAC)     vbp_pre  CSA load bias (I-DAC)
+*   vbp_krum Krummenacher tail (I-DAC)    vbn_disc discriminator bias (I-DAC)
+*   vbn_trim trim DAC LSB (I-DAC)         b0..b4   trim code, pol polarity (config)
+*
+* Polarity: pol=0 collects electrons (CSA swings up, vthr above baseline),
+* pol=1 collects holes (CSA swings down, vthr below baseline). Only the
+* digital XOR changes; vfbk/vthr are DAC settings chosen per polarity.
+
+* ---- shared inverter ----
+.subckt pixel_inv a y vdd vss
+XN y a vss vss sg13_lv_nmos w=0.3u l=0.13u
+XP y a vdd vdd sg13_lv_pmos w=0.6u l=0.13u
+.ends pixel_inv
+
+* ---- Preamp: CSA + Krummenacher feedback ----
+.subckt pre_amp pad csa_out vdda gnda vcasc vbp_pre vfbk vbp_krum
+* ---- CSA: Cf = 1.6 x 1.6 um MIM (~4.1 fF), ~32 uV/e- ----
+XMin  ncas    pad     gnda gnda sg13_lv_nmos w=4u l=0.5u ng=2
+XMcas csa_out vcasc   ncas gnda sg13_lv_nmos w=2u l=0.5u
+XMld  csa_out vbp_pre vdda vdda sg13_lv_pmos w=2u l=2u
+XCf   csa_out pad cap_cmim w=1.6u l=1.6u mm_ok=1
+* ---- Krummenacher feedback: I_krum/2 constant-current return + leakage loop ----
+* Mk2 (gate vfbk) sources into pad; Mk1 (gate csa_out) feeds the slow diode
+* Mkd whose gate area is the low-pass capacitor for the leakage sink Mkl.
+* Mkd/Mkl are 0.5/30 um (three 10 um devices in series) so that at a few nA
+* the diode still has Vgs > 4 kT/q in ff at 60 C; with a wide device it fell
+* to ~20 mV, the mirror broke and the baseline moved 25 mV off vfbk.
+XMkt  nk  vbp_krum vdda vdda sg13_lv_pmos w=1u l=4u
+XMk1  nkd csa_out  nk   vdda sg13_lv_pmos w=2u l=1u
+XMk2  pad vfbk     nk   vdda sg13_lv_pmos w=2u l=1u
+XMkd1 nkd nkd kd1  gnda sg13_lv_nmos w=0.5u l=10u
+XMkd2 kd1 nkd kd2  gnda sg13_lv_nmos w=0.5u l=10u
+XMkd3 kd2 nkd gnda gnda sg13_lv_nmos w=0.5u l=10u
+XMkl1 pad nkd kl1  gnda sg13_lv_nmos w=0.5u l=10u
+XMkl2 kl1 nkd kl2  gnda sg13_lv_nmos w=0.5u l=10u
+XMkl3 kl2 nkd gnda gnda sg13_lv_nmos w=0.5u l=10u
+* @RNL {
+*   #XMin @PLACE(0, 0);
+*   #XMcas @PLACE(0, 10);
+*   #XMld @PLACE(0, 20);
+*   #XCf @PLACE(-16, 16) => @ORIENT("R270");
+*   #XMk2 @PLACE(18, -6);
+*   #XMk1 @PLACE(32, -6) => @ORIENT("MY");
+*   #XMkt @PLACE(25, -2);
+*   #XMkd1 @PLACE(32, -14) => @ORIENT("MY");
+*   #XMkd2 @PLACE(32, -22) => @ORIENT("MY");
+*   #XMkd3 @PLACE(32, -30) => @ORIENT("MY");
+*   #XMkl1 @PLACE(46, -14);
+*   #XMkl2 @PLACE(46, -22);
+*   #XMkl3 @PLACE(46, -30);
+*   #XMin @TEXT("${w}/${l} \times ${ng}", key="model");
+*   #XCf @TEXT("Cf", key="name", dy=3); #XCf @TEXT("~4.1fF", key="model", dy=-3);
+*   $GROUND @ATTACH #XMin:s::net => %rnl_upgrade_usage_0 ; {%rnl_upgrade_usage_0::position #XMin:s} @ALIGN("x"); {%rnl_upgrade_usage_0::position #XMin:s} @ALIGN("y");
+*   $GROUND @ATTACH #XMkd3:s::net => %rnl_upgrade_usage_1 ; {%rnl_upgrade_usage_1::position #XMkd3:s} @ALIGN("x"); {%rnl_upgrade_usage_1::position #XMkd3:s} @ALIGN("y");
+*   $GROUND @ATTACH #XMkl3:s::net => %rnl_upgrade_usage_2 ; {%rnl_upgrade_usage_2::position #XMkl3:s} @ALIGN("x"); {%rnl_upgrade_usage_2::position #XMkl3:s} @ALIGN("y");
+*   $SUPPLY @ATTACH #XMld:s::net => %rnl_upgrade_usage_3 ; {%rnl_upgrade_usage_3::position #XMld:s} @ALIGN("x"); {%rnl_upgrade_usage_3::position #XMld:s} @ALIGN("y");
+*   $SUPPLY @ATTACH #XMkt:s::net => %rnl_upgrade_usage_4 ; {%rnl_upgrade_usage_4::position #XMkt:s} @ALIGN("x"); {%rnl_upgrade_usage_4::position #XMkt:s} @ALIGN("y");
+*   %nkj = (25, -4);
+*   &ncas @WIRE {#XMin:d #XMcas:s};
+*   %ct = (0, 16);
+*   &csa_out @WIRE {#XMcas:d %ct #XMld:d};
+*   &csa_out @WIRE {#XCf:p (-14, 16) %ct};
+*   $JUNCTION @ATTACH %ct;
+*   %co = (14, 12);
+*   &csa_out @WIRE {#XMcas:d %co (40, 12) (40, -6) #XMk1:g};
+*   %pl = (-20, 0);
+*   %padb = (-20, -36);
+*   %pm = (18, -36);
+*   &pad @WIRE {#XCf:n (-20, 16) %pl #XMin:g};
+*   &pad @WIRE {%pl %p_pad::pin};
+*   &pad @WIRE {%pl %padb %pm #XMk2:d};
+*   &pad @WIRE {%pm (54, -36) (54, -12) #XMkl1:d};
+*   $JUNCTION @ATTACH %pl;
+*   $JUNCTION @ATTACH %pm;
+*   &nk @WIRE {#XMk2:s %nkj #XMk1:s};
+*   &nk @WIRE {%nkj #XMkt:d};
+*   $JUNCTION @ATTACH %nkj;
+*   %ng = (35, -12);
+*   &nkd @WIRE {#XMk1:d #XMkd1:d %ng #XMkd1:g #XMkd2:g #XMkd3:g};
+*   %gk = (43, -14);
+*   &nkd @WIRE {#XMkd1:g %gk #XMkl1:g #XMkl2:g #XMkl3:g};
+*   $JUNCTION @ATTACH %ng;
+*   $JUNCTION @ATTACH %gk;
+*   &kd1 @WIRE {#XMkd1:s #XMkd2:d};
+*   &kd2 @WIRE {#XMkd2:s #XMkd3:d};
+*   &kl1 @WIRE {#XMkl1:s #XMkl2:d};
+*   &kl2 @WIRE {#XMkl2:s #XMkl3:d};
+*   %p_pad = $IO_PORT @ATTACH &pad => @PLACE(-26, 0);
+*   %p_csa = $IO_PORT @ATTACH &csa_out => @PLACE(14, 18);
+*   &csa_out @WIRE {%co %p_csa::pin};
+*   %p_vcasc = $IO_PORT @ATTACH &vcasc => @PLACE(-12, 10);
+*   &vcasc @WIRE {%p_vcasc::pin #XMcas:g};
+*   %p_vbp_pre = $IO_PORT @ATTACH &vbp_pre => @PLACE(-12, 20);
+*   &vbp_pre @WIRE {%p_vbp_pre::pin #XMld:g};
+*   %p_vfbk = $IO_PORT @ATTACH &vfbk => @PLACE(10, -6);
+*   &vfbk @WIRE {%p_vfbk::pin #XMk2:g};
+*   %p_vbp_krum = $IO_PORT @ATTACH &vbp_krum => @PLACE(18, 4);
+*   &vbp_krum @WIRE {%p_vbp_krum::pin (22, 4) #XMkt:g};
+*   {&pad &csa_out &vdda &gnda &vcasc &vbp_pre &vfbk &vbp_krum} @REMOVE-FROM $PORT_FILL_SET;
+*   (-8, 26) @TEXT("CSA", size=1.3);
+*   (22, 6) @TEXT("Krummenacher", size=1.1);
+*   (38, -8) @TEXT("diode", size=0.7);
+*   (52, -8) @TEXT("leakage", size=0.7);
+*   %krum = #XMk2(left) #XMk1(right) #XMkt(tail) @AS(priority="disabled") $DIFFERENTIAL_PAIR_P;
+*   %pre_sym = @DEFINE-SYMBOL(box=[-10, -10, 10, 10]) {
+*     (-10, 4) @PIN(terminal="pad", direction="left", label="pad");
+*     (10, 4) @PIN(terminal="csa_out", direction="right", label="csa_out");
+*     (0, 10) @PIN(terminal="vdda", direction="up");
+*     (-6, -10) @PIN(terminal="gnda", direction="down");
+*     (-10, 0) @PIN(terminal="vcasc", direction="left", label="vcasc");
+*     (-9, -10) @PIN(terminal="vbp_pre", direction="down", label="vbp_pre");
+*     (2, -10) @PIN(terminal="vfbk", direction="down");
+*     (6, -10) @PIN(terminal="vbp_krum", direction="down");
+*     @LINE {(-10, -10) (10, -10) (10, 10) (-10, 10) (-10, -10)};
+*     (0, 1) @TEXT("preamp");
+*     (0, -2) @TEXT("CSA + Krum")
+*   };
+*   # @SET-SYMBOL %pre_sym
+* }
+.ends pre_amp
+
+* ---- Comparator: three continuous stages; d1/d2 open for the trim DAC ----
+.subckt comparator csa_out hit d1 d2 vdda gnda vthr vbn_disc
+* ---- Discriminator stage 1: linear preamp, diode loads (d1 falls when csa_out > vthr) ----
+* Low-impedance outputs: the trim currents only shift d1-d2, they do not
+* change how fast the stage responds to a pulse.
+XMdt  dt vbn_disc gnda gnda sg13_lv_nmos w=2u l=2u
+XMd1  d1 csa_out  dt   gnda sg13_lv_nmos w=8u l=1u
+XMd2  d2 vthr     dt   gnda sg13_lv_nmos w=8u l=1u
+XMdl1 d1 d1 vdda vdda sg13_lv_pmos w=2u l=4u
+XMdl2 d2 d2 vdda vdda sg13_lv_pmos w=2u l=4u
+* ---- Discriminator stage 2: mirror-loaded pair (o2 falls when d1 < d2) ----
+XMet  et vbn_disc gnda gnda sg13_lv_nmos w=1u l=2u
+XMe1  e1 d1 et gnda sg13_lv_nmos w=4u l=2u
+XMe2  o2 d2 et gnda sg13_lv_nmos w=4u l=2u
+XMep1 e1 e1 vdda vdda sg13_lv_pmos w=2u l=4u
+XMep2 o2 e1 vdda vdda sg13_lv_pmos w=2u l=4u
+* ---- Stage 3: PMOS gain stage with a biased sink, then a buffer ----
+* o2 only falls to the stage-2 tail (~0.5 V); an inverter there would draw
+* crowbar current whenever the raw hit is high (idle state for holes).
+XMs3p o3 o2       vdda vdda sg13_lv_pmos w=0.5u l=0.5u
+XMs3n o3 vbn_disc gnda gnda sg13_lv_nmos w=0.5u l=2u
+XIo   o3 o3b vdda gnda pixel_inv
+XIo2  o3b hit vdda gnda pixel_inv
+* @RNL {
+*   #XMd1 @PLACE(0, 8);
+*   #XMd2 @PLACE(16, 8) => @ORIENT("MY");
+*   #XMdt @PLACE(8, -4);
+*   #XMdl1 @PLACE(0, 20);
+*   #XMdl2 @PLACE(16, 20);
+*   #XMe1 @PLACE(32, 8);
+*   #XMe2 @PLACE(48, 8) => @ORIENT("MY");
+*   #XMet @PLACE(40, -4);
+*   #XMep1 @PLACE(32, 20);
+*   #XMep2 @PLACE(48, 20);
+*   #XMs3p @PLACE(74, 20);
+*   #XMs3n @PLACE(74, 6);
+*   #XIo @PLACE(88, 12);
+*   #XIo2 @PLACE(100, 12);
+*   #XIo @TEXT("", key="name");
+*   #XIo2 @TEXT("", key="name");
+*   $GROUND @ATTACH #XMdt:s::net => %rnl_upgrade_usage_18 ; {%rnl_upgrade_usage_18::position #XMdt:s} @ALIGN("x"); {%rnl_upgrade_usage_18::position #XMdt:s} @ALIGN("y");
+*   $GROUND @ATTACH #XMet:s::net => %rnl_upgrade_usage_19 ; {%rnl_upgrade_usage_19::position #XMet:s} @ALIGN("x"); {%rnl_upgrade_usage_19::position #XMet:s} @ALIGN("y");
+*   $GROUND @ATTACH #XMs3n:s::net => %rnl_upgrade_usage_20 ; {%rnl_upgrade_usage_20::position #XMs3n:s} @ALIGN("x"); {%rnl_upgrade_usage_20::position #XMs3n:s} @ALIGN("y");
+*   $SUPPLY @ATTACH #XMdl1:s::net => %rnl_upgrade_usage_21 ; {%rnl_upgrade_usage_21::position #XMdl1:s} @ALIGN("x"); {%rnl_upgrade_usage_21::position #XMdl1:s} @ALIGN("y");
+*   $SUPPLY @ATTACH #XMdl2:s::net => %rnl_upgrade_usage_22 ; {%rnl_upgrade_usage_22::position #XMdl2:s} @ALIGN("x"); {%rnl_upgrade_usage_22::position #XMdl2:s} @ALIGN("y");
+*   $SUPPLY @ATTACH #XMep1:s::net => %rnl_upgrade_usage_23 ; {%rnl_upgrade_usage_23::position #XMep1:s} @ALIGN("x"); {%rnl_upgrade_usage_23::position #XMep1:s} @ALIGN("y");
+*   $SUPPLY @ATTACH #XMep2:s::net => %rnl_upgrade_usage_24 ; {%rnl_upgrade_usage_24::position #XMep2:s} @ALIGN("x"); {%rnl_upgrade_usage_24::position #XMep2:s} @ALIGN("y");
+*   $SUPPLY @ATTACH #XMs3p:s::net => %rnl_upgrade_usage_25 ; {%rnl_upgrade_usage_25::position #XMs3p:s} @ALIGN("x"); {%rnl_upgrade_usage_25::position #XMs3p:s} @ALIGN("y");
+*   %dtj = (8, 6);
+*   &dt @WIRE {#XMd1:s %dtj #XMd2:s};
+*   &dt @WIRE {%dtj #XMdt:d};
+*   $JUNCTION @ATTACH %dtj;
+*   %dg1 = (-3, 18);
+*   %d1a = (0, 12);
+*   &d1 @WIRE {#XMd1:d %d1a #XMdl1:d %dg1 #XMdl1:g};
+*   &d1 @WIRE {%d1a (-20, 12) (-20, -12) (29, -12) (29, 8) #XMe1:g};
+*   $JUNCTION @ATTACH %d1a;
+*   %dg2 = (13, 18);
+*   %d2a = (16, 14);
+*   &d2 @WIRE {#XMd2:d %d2a #XMdl2:d %dg2 #XMdl2:g};
+*   &d2 @WIRE {%d2a (20, 14) (20, 30) (51, 30) #XMe2:g};
+*   $JUNCTION @ATTACH %d2a;
+*   %etj = (40, 6);
+*   &et @WIRE {#XMe1:s %etj #XMe2:s};
+*   &et @WIRE {%etj #XMet:d};
+*   $JUNCTION @ATTACH %etj;
+*   %eg1 = (29, 18);
+*   %eg2 = (29, 26);
+*   %eg3 = (45, 26);
+*   &e1 @WIRE {#XMe1:d #XMep1:d %eg1 #XMep1:g};
+*   &e1 @WIRE {#XMep1:g %eg2 %eg3 #XMep2:g};
+*   %o2a = (67, 18);
+*   &o2 @WIRE {#XMe2:d #XMep2:d %o2a #XMs3p:g};
+*   %o3j = (74, 12);
+*   &o3 @WIRE {#XMs3p:d %o3j #XMs3n:d};
+*   &o3 @WIRE {%o3j #XIo:a};
+*   $JUNCTION @ATTACH %o3j;
+*   &o3b @WIRE {#XIo:y #XIo2:a};
+*   %vb = (5, -10);
+*   %vbj = (37, -10);
+*   &vbn_disc @WIRE {#XMdt:g %vb %vbj (37, -4) #XMet:g};
+*   &vbn_disc @WIRE {%vbj (71, -10) (71, 6) #XMs3n:g};
+*   %p_csa = $IO_PORT @ATTACH &csa_out => @PLACE(-12, 8);
+*   &csa_out @WIRE {%p_csa::pin #XMd1:g};
+*   $IO_PORT @ATTACH &vthr => %pvthr => @PLACE(23, 8);
+*   %pvthr @ORIENT("MY");
+*   &vthr @WIRE {#XMd2:g %pvthr::pin};
+*   %p_d1 = $IO_PORT @ATTACH &d1 => @PLACE(-6, 12);
+*   &d1 @WIRE {%d1a %p_d1::pin};
+*   %p_d2 = $IO_PORT @ATTACH &d2 => @PLACE(20, 14);
+*   &d2 @WIRE {%d2a %p_d2::pin};
+*   %p_vbn = $IO_PORT @ATTACH &vbn_disc => @PLACE(-4, -10);
+*   &vbn_disc @WIRE {%p_vbn::pin %vb};
+*   %p_hit = $IO_PORT @ATTACH &hit => @PLACE(110, 12);
+*   &hit @WIRE {#XIo2:y %p_hit::pin};
+*   {&csa_out &hit &d1 &d2 &vdda &gnda &vthr &vbn_disc} @REMOVE-FROM $PORT_FILL_SET;
+*   (8, 26) @TEXT("stage 1  diode loads", size=0.9);
+*   (62, 34) @TEXT("stage 2 mirror", size=0.8);
+*   (74, 28) @TEXT("stage 3", size=0.9);
+*   (94, 16) @TEXT("buffer", size=0.8);
+*   %stg1 = #XMd1(left) #XMd2(right) #XMdt(tail) @AS(priority="disabled") $DIFFERENTIAL_PAIR_N;
+*   %stg2 = #XMe1(left) #XMe2(right) #XMet(tail) @AS(priority="disabled") $DIFFERENTIAL_PAIR_N;
+*   %mir = {#XMep1}(ref) {#XMep2}(out) @AS(priority="disabled") $CURRENT_MIRROR_P;
+*   %cmp_sym = @DEFINE-SYMBOL(box=[-12, -12, 12, 10]) {
+*     (-12, 4) @PIN(terminal="csa_out", direction="left", label="csa_out");
+*     (-12, -2) @PIN(terminal="vthr", direction="left", label="vthr");
+*     (12, 6) @PIN(terminal="hit", direction="right", label="hit");
+*     (0, 10) @PIN(terminal="vdda", direction="up");
+*     (-6, -12) @PIN(terminal="gnda", direction="down");
+*     (-10, -12) @PIN(terminal="vbn_disc", direction="down", label="vbn");
+*     (-3, -12) @PIN(terminal="d1", direction="down", label="d1");
+*     (3, -12) @PIN(terminal="d2", direction="down", label="d2");
+*     @LINE {(-12, -12) (12, -12) (12, 10) (-12, 10) (-12, -12)};
+*     (0, 1) @TEXT("comparator");
+*     (0, -2) @TEXT("3 stages")
+*   };
+*   # @SET-SYMBOL %cmp_sym
+* }
+.ends comparator
+
+* ---- 5-bit trim DAC: binary unit sinks, each steered to d1 (bit=1) or d2 (bit=0) ----
+* The total sink (31 I_lsb) is code independent; the offset is (31-2k) I_lsb / gm.
+* Higher codes make the pixel more sensitive to electrons, less to holes.
+.subckt pixel_trim_dac d1 d2 vdda gnda vbn_trim b0 b1 b2 b3 b4
+XMu0 s0 vbn_trim gnda gnda sg13_lv_nmos w=0.5u l=4u m=1
+XMu1 s1 vbn_trim gnda gnda sg13_lv_nmos w=0.5u l=4u m=2
+XMu2 s2 vbn_trim gnda gnda sg13_lv_nmos w=0.5u l=4u m=4
+XMu3 s3 vbn_trim gnda gnda sg13_lv_nmos w=0.5u l=4u m=8
+XMu4 s4 vbn_trim gnda gnda sg13_lv_nmos w=0.5u l=4u m=16
+XIb0 b0 b0b vdda gnda pixel_inv
+XIb1 b1 b1b vdda gnda pixel_inv
+XIb2 b2 b2b vdda gnda pixel_inv
+XIb3 b3 b3b vdda gnda pixel_inv
+XIb4 b4 b4b vdda gnda pixel_inv
+XSa0 d1 b0  s0 gnda sg13_lv_nmos w=0.3u l=0.13u
+XSb0 d2 b0b s0 gnda sg13_lv_nmos w=0.3u l=0.13u
+XSa1 d1 b1  s1 gnda sg13_lv_nmos w=0.3u l=0.13u
+XSb1 d2 b1b s1 gnda sg13_lv_nmos w=0.3u l=0.13u
+XSa2 d1 b2  s2 gnda sg13_lv_nmos w=0.3u l=0.13u
+XSb2 d2 b2b s2 gnda sg13_lv_nmos w=0.3u l=0.13u
+XSa3 d1 b3  s3 gnda sg13_lv_nmos w=0.3u l=0.13u
+XSb3 d2 b3b s3 gnda sg13_lv_nmos w=0.3u l=0.13u
+XSa4 d1 b4  s4 gnda sg13_lv_nmos w=0.3u l=0.13u
+XSb4 d2 b4b s4 gnda sg13_lv_nmos w=0.3u l=0.13u
+* @RNL {
+*   #XMu0 @PLACE(8, 0); #XSa0 @PLACE(2, 14); #XSb0 @PLACE(14, 14) => @ORIENT("MY"); #XIb0 @PLACE(8, 30);
+*   #XMu1 @PLACE(28, 0); #XSa1 @PLACE(22, 14); #XSb1 @PLACE(34, 14) => @ORIENT("MY"); #XIb1 @PLACE(28, 30);
+*   #XMu2 @PLACE(48, 0); #XSa2 @PLACE(42, 14); #XSb2 @PLACE(54, 14) => @ORIENT("MY"); #XIb2 @PLACE(48, 30);
+*   #XMu3 @PLACE(68, 0); #XSa3 @PLACE(62, 14); #XSb3 @PLACE(74, 14) => @ORIENT("MY"); #XIb3 @PLACE(68, 30);
+*   #XMu4 @PLACE(88, 0); #XSa4 @PLACE(82, 14); #XSb4 @PLACE(94, 14) => @ORIENT("MY"); #XIb4 @PLACE(88, 30);
+*   {#XMu0 #XMu1 #XMu2 #XMu3 #XMu4} @TEXT("${m}\times", key="name");
+*   {#XSa0 #XSa1 #XSa2 #XSa3 #XSa4 #XSb0 #XSb1 #XSb2 #XSb3 #XSb4} @TEXT("", key="name");
+*   {#XSa0 #XSa1 #XSa2 #XSa3 #XSa4 #XSb0 #XSb1 #XSb2 #XSb3 #XSb4} @TEXT("", key="model");
+*   {#XIb0 #XIb1 #XIb2 #XIb3 #XIb4} @TEXT("", key="name");
+*   $GROUND @ATTACH #XMu0:s::net => %rnl_upgrade_usage_40 ; {%rnl_upgrade_usage_40::position #XMu0:s} @ALIGN("x"); {%rnl_upgrade_usage_40::position #XMu0:s} @ALIGN("y"); $GROUND @ATTACH #XMu1:s::net => %rnl_upgrade_usage_41 ; {%rnl_upgrade_usage_41::position #XMu1:s} @ALIGN("x"); {%rnl_upgrade_usage_41::position #XMu1:s} @ALIGN("y"); $GROUND @ATTACH #XMu2:s::net => %rnl_upgrade_usage_42 ; {%rnl_upgrade_usage_42::position #XMu2:s} @ALIGN("x"); {%rnl_upgrade_usage_42::position #XMu2:s} @ALIGN("y");
+*   $GROUND @ATTACH #XMu3:s::net => %rnl_upgrade_usage_43 ; {%rnl_upgrade_usage_43::position #XMu3:s} @ALIGN("x"); {%rnl_upgrade_usage_43::position #XMu3:s} @ALIGN("y"); $GROUND @ATTACH #XMu4:s::net => %rnl_upgrade_usage_44 ; {%rnl_upgrade_usage_44::position #XMu4:s} @ALIGN("x"); {%rnl_upgrade_usage_44::position #XMu4:s} @ALIGN("y");
+*   %s0j = (8, 12); &s0 @WIRE {#XSa0:s %s0j #XSb0:s}; &s0 @WIRE {%s0j #XMu0:d}; $JUNCTION @ATTACH %s0j;
+*   %s1j = (28, 12); &s1 @WIRE {#XSa1:s %s1j #XSb1:s}; &s1 @WIRE {%s1j #XMu1:d}; $JUNCTION @ATTACH %s1j;
+*   %s2j = (48, 12); &s2 @WIRE {#XSa2:s %s2j #XSb2:s}; &s2 @WIRE {%s2j #XMu2:d}; $JUNCTION @ATTACH %s2j;
+*   %s3j = (68, 12); &s3 @WIRE {#XSa3:s %s3j #XSb3:s}; &s3 @WIRE {%s3j #XMu3:d}; $JUNCTION @ATTACH %s3j;
+*   %s4j = (88, 12); &s4 @WIRE {#XSa4:s %s4j #XSb4:s}; &s4 @WIRE {%s4j #XMu4:d}; $JUNCTION @ATTACH %s4j;
+*   %p_d1 = $IO_PORT @ATTACH &d1 => @PLACE(-4, 20);
+*   %p_d2 = $IO_PORT @ATTACH &d2 => @PLACE(-4, 24);
+*   %p_vbn_trim = $IO_PORT @ATTACH &vbn_trim => @PLACE(-2, -6);
+*   %p_b0 = $IO_PORT @ATTACH &b0 => @PLACE(0, 36);
+*   %p_b1 = $IO_PORT @ATTACH &b1 => @PLACE(20, 36);
+*   %p_b2 = $IO_PORT @ATTACH &b2 => @PLACE(40, 36);
+*   %p_b3 = $IO_PORT @ATTACH &b3 => @PLACE(60, 36);
+*   %p_b4 = $IO_PORT @ATTACH &b4 => @PLACE(80, 36);
+*   %a0 = (2, 20); %a1 = (22, 20); %a2 = (42, 20); %a3 = (62, 20); %a4 = (82, 20);
+*   &d1 @WIRE {%p_d1::pin %a0 %a1 %a2 %a3 %a4};
+*   &d1 @WIRE {%a0 #XSa0:d}; &d1 @WIRE {%a1 #XSa1:d}; &d1 @WIRE {%a2 #XSa2:d};
+*   &d1 @WIRE {%a3 #XSa3:d}; &d1 @WIRE {%a4 #XSa4:d};
+*   $JUNCTION @ATTACH %a0; $JUNCTION @ATTACH %a1; $JUNCTION @ATTACH %a2;
+*   $JUNCTION @ATTACH %a3; $JUNCTION @ATTACH %a4;
+*   %c0 = (14, 24); %c1 = (34, 24); %c2 = (54, 24); %c3 = (74, 24); %c4 = (94, 24);
+*   &d2 @WIRE {%p_d2::pin %c0 %c1 %c2 %c3 %c4};
+*   &d2 @WIRE {%c0 #XSb0:d}; &d2 @WIRE {%c1 #XSb1:d}; &d2 @WIRE {%c2 #XSb2:d};
+*   &d2 @WIRE {%c3 #XSb3:d}; &d2 @WIRE {%c4 #XSb4:d};
+*   $JUNCTION @ATTACH %c0; $JUNCTION @ATTACH %c1; $JUNCTION @ATTACH %c2;
+*   $JUNCTION @ATTACH %c3; $JUNCTION @ATTACH %c4;
+*   &b0 @WIRE {#XIb0:a (-1, 30) #XSa0:g};
+*   &b1 @WIRE {#XIb1:a (19, 30) #XSa1:g};
+*   &b2 @WIRE {#XIb2:a (39, 30) #XSa2:g};
+*   &b3 @WIRE {#XIb3:a (59, 30) #XSa3:g};
+*   &b4 @WIRE {#XIb4:a (79, 30) #XSa4:g};
+*   &b0b @WIRE {#XIb0:y (18, 30) (18, 14) #XSb0:g};
+*   &b1b @WIRE {#XIb1:y (38, 30) (38, 14) #XSb1:g};
+*   &b2b @WIRE {#XIb2:y (58, 30) (58, 14) #XSb2:g};
+*   &b3b @WIRE {#XIb3:y (78, 30) (78, 14) #XSb3:g};
+*   &b4b @WIRE {#XIb4:y (98, 30) (98, 14) #XSb4:g};
+*   %t0 = (5, -6); %t1 = (25, -6); %t2 = (45, -6); %t3 = (65, -6); %t4 = (85, -6);
+*   &vbn_trim @WIRE {%p_vbn_trim::pin %t0 %t1 %t2 %t3 %t4};
+*   &vbn_trim @WIRE {%t0 #XMu0:g}; &vbn_trim @WIRE {%t1 #XMu1:g};
+*   &vbn_trim @WIRE {%t2 #XMu2:g}; &vbn_trim @WIRE {%t3 #XMu3:g};
+*   &vbn_trim @WIRE {%t4 #XMu4:g};
+*   &b0 @WIRE {%p_b0::pin (5, 36) #XIb0:a};
+*   &b1 @WIRE {%p_b1::pin (25, 36) #XIb1:a};
+*   &b2 @WIRE {%p_b2::pin (45, 36) #XIb2:a};
+*   &b3 @WIRE {%p_b3::pin (65, 36) #XIb3:a};
+*   &b4 @WIRE {%p_b4::pin (85, 36) #XIb4:a};
+*   {&d1 &d2 &vdda &gnda &vbn_trim &b0 &b1 &b2 &b3 &b4} @REMOVE-FROM $PORT_FILL_SET;
+*   (48, -10) @TEXT("binary sinks, code-independent total", size=0.8);
+*   %dac_sym = @DEFINE-SYMBOL(box=[-12, -10, 12, 10]) {
+*     (-3, 10) @PIN(terminal="d1", direction="up", label="d1");
+*     (3, 10) @PIN(terminal="d2", direction="up", label="d2");
+*     (10, 10) @PIN(terminal="vdda", direction="up");
+*     (0, -10) @PIN(terminal="gnda", direction="down");
+*     (-8, -10) @PIN(terminal="vbn_trim", direction="down", label="vbn_trim");
+*     (-12, 6) @PIN(terminal="b0", direction="left", label="b0");
+*     (-12, 3) @PIN(terminal="b1", direction="left", label="b1");
+*     (-12, 0) @PIN(terminal="b2", direction="left", label="b2");
+*     (-12, -3) @PIN(terminal="b3", direction="left", label="b3");
+*     (-12, -6) @PIN(terminal="b4", direction="left", label="b4");
+*     @LINE {(-12, -10) (12, -10) (12, 10) (-12, 10) (-12, -10)};
+*     (0, 1) @TEXT("trim DAC");
+*     (0, -2) @TEXT("5 bit")
+*   };
+*   # @SET-SYMBOL %dac_sym
+* }
+.ends pixel_trim_dac
+
+* ---- Digital polarity: out = hit XOR pol (transmission-gate XOR) ----
+.subckt pixel_pol_xor hit out vdda gnda pol
+XIp  pol polb vdda gnda pixel_inv
+XIh  hit hitb vdda gnda pixel_inv
+XTn1 out polb hit  gnda sg13_lv_nmos w=0.3u l=0.13u
+XTp1 out pol  hit  vdda sg13_lv_pmos w=0.6u l=0.13u
+XTn2 out pol  hitb gnda sg13_lv_nmos w=0.3u l=0.13u
+XTp2 out polb hitb vdda sg13_lv_pmos w=0.6u l=0.13u
+* @RNL {
+*   %xor_sym = @DEFINE-SYMBOL(box=[-8, -8, 8, 8]) {
+*     (-8, 6) @PIN(terminal="hit", direction="left", label="hit");
+*     (-8, -3) @PIN(terminal="pol", direction="left", label="pol");
+*     (8, 6) @PIN(terminal="out", direction="right", label="out");
+*     (0, 8) @PIN(terminal="vdda", direction="up");
+*     (0, -8) @PIN(terminal="gnda", direction="down");
+*     @LINE {(-8, -8) (8, -8) (8, 8) (-8, 8) (-8, -8)};
+*     (0, 1) @TEXT("XOR");
+*     (0, -2) @TEXT("polarity")
+*   };
+*   # @SET-SYMBOL %xor_sym
+* }
+.ends pixel_pol_xor
+
+* ---- Top-level pixel: same ports as before ----
+.subckt pixel_fe pad out csa_out vdda gnda vthr vfbk vcasc vbp_pre vbp_krum
++ vbn_disc vbn_trim b0 b1 b2 b3 b4 pol
+Xpre  pad csa_out vdda gnda vcasc vbp_pre vfbk vbp_krum pre_amp
+Xcmp  csa_out hit d1 d2 vdda gnda vthr vbn_disc comparator
+Xtrim d1 d2 vdda gnda vbn_trim b0 b1 b2 b3 b4 pixel_trim_dac
+Xpol  hit out vdda gnda pol pixel_pol_xor
+* @RNL {
+*   #Xpre @PLACE(0, 10);
+*   #Xcmp @PLACE(36, 10);
+*   #Xpol @PLACE(72, 10);
+*   #Xtrim @PLACE(36, -24);
+*   $SUPPLY @ATTACH #Xpre:vdda::net => %rnl_upgrade_usage_68 ; {%rnl_upgrade_usage_68::position #Xpre:vdda} @ALIGN("x"); {%rnl_upgrade_usage_68::position #Xpre:vdda} @ALIGN("y");
+*   $SUPPLY @ATTACH #Xcmp:vdda::net => %rnl_upgrade_usage_69 ; {%rnl_upgrade_usage_69::position #Xcmp:vdda} @ALIGN("x"); {%rnl_upgrade_usage_69::position #Xcmp:vdda} @ALIGN("y");
+*   $SUPPLY @ATTACH #Xpol:vdda::net => %rnl_upgrade_usage_70 ; {%rnl_upgrade_usage_70::position #Xpol:vdda} @ALIGN("x"); {%rnl_upgrade_usage_70::position #Xpol:vdda} @ALIGN("y");
+*   $SUPPLY @ATTACH #Xtrim:vdda::net => %rnl_upgrade_usage_71 ; {%rnl_upgrade_usage_71::position #Xtrim:vdda} @ALIGN("x"); {%rnl_upgrade_usage_71::position #Xtrim:vdda} @ALIGN("y");
+*   $GROUND @ATTACH #Xpre:gnda::net => %rnl_upgrade_usage_72 ; {%rnl_upgrade_usage_72::position #Xpre:gnda} @ALIGN("x"); {%rnl_upgrade_usage_72::position #Xpre:gnda} @ALIGN("y");
+*   $GROUND @ATTACH #Xcmp:gnda::net => %rnl_upgrade_usage_73 ; {%rnl_upgrade_usage_73::position #Xcmp:gnda} @ALIGN("x"); {%rnl_upgrade_usage_73::position #Xcmp:gnda} @ALIGN("y");
+*   $GROUND @ATTACH #Xpol:gnda::net => %rnl_upgrade_usage_74 ; {%rnl_upgrade_usage_74::position #Xpol:gnda} @ALIGN("x"); {%rnl_upgrade_usage_74::position #Xpol:gnda} @ALIGN("y");
+*   $GROUND @ATTACH #Xtrim:gnda::net => %rnl_upgrade_usage_75 ; {%rnl_upgrade_usage_75::position #Xtrim:gnda} @ALIGN("x"); {%rnl_upgrade_usage_75::position #Xtrim:gnda} @ALIGN("y");
+*   %cs = (17, 14);
+*   &csa_out @WIRE {#Xpre:csa_out %cs #Xcmp:csa_out};
+*   $JUNCTION @ATTACH %cs;
+*   %p_csa = $IO_PORT @ATTACH &csa_out => @PLACE(17, 20);
+*   &csa_out @WIRE {%cs %p_csa::pin};
+*   &hit @WIRE {#Xcmp:hit #Xpol:hit};
+*   &d1 @WIRE {#Xcmp:d1 #Xtrim:d1};
+*   &d2 @WIRE {#Xcmp:d2 #Xtrim:d2};
+*   %p_pad = $IO_PORT @ATTACH &pad => @PLACE(-16, 14);
+*   &pad @WIRE {%p_pad::pin #Xpre:pad};
+*   $IO_PORT @ATTACH &out => %p_out => @PLACE(86, 16);
+*   %p_out @ORIENT("MY");
+*   &out @WIRE {#Xpol:out %p_out::pin};
+*   %p_vthr = $IO_PORT @ATTACH &vthr => @PLACE(18, 8);
+*   &vthr @WIRE {%p_vthr::pin #Xcmp:vthr};
+*   %p_pol = $IO_PORT @ATTACH &pol => @PLACE(58, 7);
+*   &pol @WIRE {%p_pol::pin #Xpol:pol};
+*   %p_vcasc = $IO_PORT @ATTACH &vcasc => @PLACE(-16, 10);
+*   &vcasc @WIRE {%p_vcasc::pin #Xpre:vcasc};
+*   $IO_PORT @ATTACH &vbp_pre => %p_pre => @PLACE(-9, -8);
+*   %p_pre @ORIENT("R90");
+*   &vbp_pre @WIRE {%p_pre::pin #Xpre:vbp_pre};
+*   $IO_PORT @ATTACH &vfbk => %p_fbk => @PLACE(2, -8);
+*   %p_fbk @ORIENT("R90");
+*   &vfbk @WIRE {%p_fbk::pin #Xpre:vfbk};
+*   $IO_PORT @ATTACH &vbp_krum => %p_krum => @PLACE(6, -8);
+*   %p_krum @ORIENT("R90");
+*   &vbp_krum @WIRE {#Xpre:vbp_krum %p_krum::pin};
+*   $IO_PORT @ATTACH &vbn_disc => %p_disc => @PLACE(26, -8);
+*   %p_disc @ORIENT("R90");
+*   &vbn_disc @WIRE {%p_disc::pin #Xcmp:vbn_disc};
+*   $IO_PORT @ATTACH &vbn_trim => %p_trim => @PLACE(28, -42);
+*   %p_trim @ORIENT("R90");
+*   &vbn_trim @WIRE {%p_trim::pin #Xtrim:vbn_trim};
+*   %p_b0 = $IO_PORT @ATTACH &b0 => @PLACE(18, -18);
+*   &b0 @WIRE {%p_b0::pin #Xtrim:b0};
+*   %p_b1 = $IO_PORT @ATTACH &b1 => @PLACE(18, -21);
+*   &b1 @WIRE {%p_b1::pin #Xtrim:b1};
+*   %p_b2 = $IO_PORT @ATTACH &b2 => @PLACE(18, -24);
+*   &b2 @WIRE {%p_b2::pin #Xtrim:b2};
+*   %p_b3 = $IO_PORT @ATTACH &b3 => @PLACE(18, -27);
+*   &b3 @WIRE {%p_b3::pin #Xtrim:b3};
+*   %p_b4 = $IO_PORT @ATTACH &b4 => @PLACE(18, -30);
+*   &b4 @WIRE {%p_b4::pin #Xtrim:b4};
+*   {&pad &out &csa_out &vdda &gnda &vthr &vfbk &vcasc &vbp_pre &vbp_krum &vbn_disc &vbn_trim &b0 &b1 &b2 &b3 &b4 &pol} @REMOVE-FROM $PORT_FILL_SET;
+*   (36, 24) @TEXT("analog front end", size=1.1)
+* }
+.ends pixel_fe
+
+* Column periphery reference devices: the current DACs drive these diodes and
+* the gate voltages are distributed to every pixel of the column. They are
+* shared by all pixels, so they carry no pixel-to-pixel mismatch (mm_ok=0).
+.subckt column_bias vdd vss vbp_pre vbp_krum vbn_disc vbn_trim
+XPpre  vbp_pre  vbp_pre  vdd vdd sg13_lv_pmos w=2u   l=2u mm_ok=0
+XPkrum vbp_krum vbp_krum vdd vdd sg13_lv_pmos w=1u   l=4u mm_ok=0
+XNdisc vbn_disc vbn_disc vss vss sg13_lv_nmos w=2u   l=2u mm_ok=0
+XNtrim vbn_trim vbn_trim vss vss sg13_lv_nmos w=0.5u l=4u mm_ok=0
+.ends column_bias

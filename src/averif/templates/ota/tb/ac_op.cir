@@ -1,0 +1,6 @@
+* Open loop. Single-ended AC of 1 V on the positive input; the load is here, not in the DUT.
+Vdd vdd 0 {vdd}
+Vinp inp 0 {vcm} AC 1
+Vinn inn 0 {vcm} AC 0
+Xdut inp inn out vdd 0 ota ibias={ibias}
+Cload out 0 {cload}

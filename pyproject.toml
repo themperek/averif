@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "averif"
+version = "0.1.0"
+description = "Analog verification framework driven by pure Python specs and SPICE/Spectre testbenches"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "pandas",
+    "pyarrow",
+    "pyyaml",
+    "pydantic>=2.0",
+    "psf-parser>=0.2.1",
+    "matplotlib",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "nox"]
+
+[project.scripts]
+averif = "averif.cli:main"
+
+[tool.hatch.build.targets.wheel.force-include]
+"skills/averif" = "averif/skills/averif"
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "examples"]
+# Project stores hold thousands of simulation folders; never collect there.
+norecursedirs = ["store", ".*", "*.egg", "build", "dist", "venv", "node_modules", "__pycache__"]
+markers = [
+    "spectre: requires Cadence Spectre installation and license; opt-in only (skipped unless --with-spectre / AVERIF_WITH_SPECTRE=1, see tests/conftest.py)",
+    "ngspice: requires ngspice installation (default simulator)",
+]

@@ -1,0 +1,2 @@
+* Output noise density at the CSA output; Iqin (ac 1) is the input source.
+.noise v(csa_out) Iqin dec 20 1k 10G

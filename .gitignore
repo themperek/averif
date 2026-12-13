@@ -1,0 +1,41 @@
+
+# Python
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.nox/
+venv/
+
+# averif content-addressed sims and invocations (not the Python package)
+**/store/
+!src/averif/store/
+!src/averif/store/**
+# Keep bytecode ignored even though the Python store package is tracked
+src/averif/store/**/__pycache__/
+src/averif/store/**/*.py[cod]
+
+# Spectre/ngspice local smoke leftovers (never commit)
+*.ahdlSimDB/
+top.ahdlSimDB/
+top.ns*
+*.ns@*
+*.raw
+*.raw/
+*.psf
+*.psfbin
+spectre_*.log
+ngspice_*.log
+
+.vscode/settings.json
+
+# Sparse-checked Open PDK (large; local only)
+examples/pdk/IHP-Open-PDK/
+
+# Local OpenVAF/LLVM build deps (not shipped)
+.deps/
+
+# Compiled OSDI models (build with openvaf-compile-va.sh)
+examples/pdk/ihp_sg13g2/osdi/*.osdi
+

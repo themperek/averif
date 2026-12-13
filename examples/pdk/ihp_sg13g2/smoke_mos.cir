@@ -1,0 +1,12 @@
+* Smoke: IHP LV NMOS — requires osdi/psp103*.osdi (OpenVAF).
+.lib 'models/cornerMOSlv.lib' mos_tt
+Vgs g 0 0.7
+Vds d 0 1.2
+XM1 d g 0 0 sg13_lv_nmos w=1.0u l=0.13u ng=1 m=1
+.control
+pre_osdi osdi/psp103.osdi
+pre_osdi osdi/psp103_nqs.osdi
+op
+print all
+.endc
+.end

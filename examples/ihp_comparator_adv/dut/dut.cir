@@ -1,0 +1,73 @@
+* StrongARM-style dynamic latched comparator (IHP SG13G2 LV MOS).
+* @RNL(type="header") {
+*   @VERSION("0.4");
+*   @USE-PACKAGE(name="rnl-std-all", version="0.4");
+*   @DEVICE(name="X*", model="sg13_lv_nmos", terminals=["d", "g", "s", "b"]);
+*   @DEVICE(name="X*", model="sg13_lv_pmos", terminals=["d", "g", "s", "b"])
+* }
+* clk low  -> strong precharge of outp/outn, tail off
+* clk high -> evaluate; inp>inn leaves outp high and pulls outn low
+.subckt comparator clk inp inn outp outn vdd vss
+* Tail switch
+XM0  tail clk  vss  vss  sg13_lv_nmos w=6u l=0.13u ng=1
+* Input differential pair
+XM1  outn inp  tail vss  sg13_lv_nmos w=3u l=0.13u ng=1
+XM2  outp inn  tail vss  sg13_lv_nmos w=3u l=0.13u ng=1
+* Cross-coupled NMOS regenerators (weaker than precharge)
+XM3  outn outp vss  vss  sg13_lv_nmos w=1.5u l=0.13u ng=1
+XM4  outp outn vss  vss  sg13_lv_nmos w=1.5u l=0.13u ng=1
+* Cross-coupled PMOS regenerators
+XM5  outn outp vdd  vdd  sg13_lv_pmos w=2u l=0.13u ng=1
+XM6  outp outn vdd  vdd  sg13_lv_pmos w=2u l=0.13u ng=1
+* Wide precharge so both nodes return to VDD between cycles
+XM7  outn clk  vdd  vdd  sg13_lv_pmos w=8u l=0.13u ng=1
+XM8  outp clk  vdd  vdd  sg13_lv_pmos w=8u l=0.13u ng=1
+* @RNL {
+*   # @SELECT-INSTANCE(model="sg13_lv_nmos", recursive=true) => @SET-SYMBOL(terminals=[[1, "d"], [2, "g"], [3, "s"]]) $NMOS;
+*   # @SELECT-INSTANCE(model="sg13_lv_pmos", recursive=true) => @SET-SYMBOL(terminals=[[1, "d"], [2, "g"], [3, "s"]]) $PMOS;
+*   # @SELECT-INSTANCE(name="XM*", recursive=true) => @TEXT("", key="model");
+*
+*   #XM7 @PLACE(-14, 10); #XM5 @PLACE(-6, 10) => @ORIENT("MY");
+*   #XM6 @PLACE(6, 10); #XM8 @PLACE(14, 10) => @ORIENT("MY");
+*   #XM1 @PLACE(-14, 6); #XM3 @PLACE(-6, 6) => @ORIENT("MY");
+*   #XM4 @PLACE(6, 6); #XM2 @PLACE(14, 6) => @ORIENT("MY");
+*   #XM0 @PLACE(0, -2);
+*
+*   %ps = $SUPPLY @ATTACH &vdd => @PLACE(0, 12);
+*   &vdd @WIRE {#XM7:s #XM5:s %ps::pin #XM6:s #XM8:s};
+*
+*   &outn @WIRE {#XM7:d #XM1:d #XM5:d #XM3:d};
+*   &outp @WIRE {#XM6:d #XM4:d #XM8:d #XM2:d};
+*
+*   %xp = (-3, 9); %xn = (3, 7);
+*   &outp @WIRE {#XM5:g %xp #XM3:g};
+*   &outp @WIRE {%xp (6, 9) #XM6:d};
+*   &outn @WIRE {#XM6:g %xn #XM4:g};
+*   &outn @WIRE {%xn (-6, 7) #XM3:d};
+*   $JUNCTION @ATTACH {%xp %xn #XM3:d #XM6:d};
+*
+*   %tL = (-14, 0); %tR = (14, 0);
+*   &tail @WIRE {#XM1:s %tL #XM0:d %tR #XM2:s};
+*   %g3 = $GROUND @ATTACH &vss => @PLACE(-6, 3);
+*   %g4 = $GROUND @ATTACH &vss => @PLACE(6, 3);
+*   %g0 = $GROUND @ATTACH &vss => @PLACE(0, -6);
+*   &vss @WIRE {#XM3:s %g3::pin};
+*   &vss @WIRE {#XM4:s %g4::pin};
+*   &vss @WIRE {#XM0:s %g0::pin};
+*   $JUNCTION @ATTACH {%tL %tR};
+*
+*   %pclk = $IO_PORT @ATTACH &clk => @PLACE(-22, 10);
+*   %pinp = $IO_PORT @ATTACH &inp => @PLACE(-20, 6);
+*   $IO_PORT @ATTACH &inn => @ORIENT("MY") => %pinn; %pinn @PLACE(20, 6);
+*   %poutn = $IO_PORT @ATTACH &outn => @PLACE(-20, 8);
+*   $IO_PORT @ATTACH &outp => @ORIENT("MY") => %poutp; %poutp @PLACE(20, 8);
+*   %ckL = (-17, 16); %ckR = (17, 16);
+*   &clk @WIRE {%pclk::pin #XM7:g %ckL %ckR #XM8:g};
+*   &clk @WIRE {%pclk::pin (-22, -2) #XM0:g};
+*   &inp @WIRE {%pinp::pin #XM1:g};
+*   &inn @WIRE {%pinn::pin #XM2:g};
+*   &outn @WIRE {%poutn::pin #XM1:d};
+*   &outp @WIRE {%poutp::pin #XM2:d};
+*   $JUNCTION @ATTACH %pclk::pin
+* }
+.ends comparator

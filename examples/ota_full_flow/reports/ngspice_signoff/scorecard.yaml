@@ -1,0 +1,360 @@
+schema_version: 1
+invocation: 20261129-214501_ota_5t_run
+created: '2026-11-29T21:45:14Z'
+project: ota_full_flow
+design:
+  name: ota_5t
+  design_hash: 59ec767e53f5
+  parameters:
+    temperature: 27.0
+    vdd: 1.8
+    vcm: 0.9
+    ibias: 1.9999999999999998e-05
+    cload: 2.0e-12
+    vos: 0.0
+    vstep: 0.2
+    tstop: 4.0000000000000003e-07
+provenance:
+  engine: ngspice
+  git_commit: 313a934
+  git_dirty: true
+  n_simulated: 698
+  wall_s: 12.789005
+  started_at: '2026-11-29T21:45:01.747915+00:00'
+  finished_at: '2026-11-29T21:45:14.536967+00:00'
+  filter:
+    profile: signoff
+verdict: INCOMPLETE
+counts:
+  total: 13
+  passed: 11
+  failed: 0
+  not_evaluated: 1
+  not_usable: 0
+  info: 1
+checks:
+- id: P1
+  text: Quiescent supply current within [25 uA, 60 uA] across corners
+  measure: lib.quiescent_current
+  simulator: ngspice
+  unit: A
+  informative: false
+  requires: []
+  n_points: 3
+  n_bad: 0
+  status: PASS
+  value: 3.9417463086867076e-05
+  display_value: 39.42 uA
+  limit: in [25 uA, 60 uA]
+  margin_pct: 41.2
+  worst_condition:
+    corner: ss
+  reason: ''
+- id: OP1
+  text: All MOS devices in saturation with Vds - Vdsat > 30 mV at nominal corner
+  measure: lib.min_saturation_margin
+  simulator: ngspice
+  unit: V
+  informative: false
+  requires: []
+  n_points: 1
+  n_bad: 0
+  status: PASS
+  value: 0.05193199999999998
+  display_value: 51.93 mV
+  limit: '> 30 mV'
+  margin_pct: 73.1
+  worst_condition:
+    corner: tt
+  reason: ''
+- id: G1
+  text: Open-loop DC gain >= 35 dB across temperature and load
+  measure: open_loop_dc_gain
+  simulator: ngspice
+  unit: dB
+  informative: false
+  requires: []
+  n_points: 6
+  n_bad: 0
+  status: PASS
+  value: 42.35694020389982
+  display_value: 42.36 dB
+  limit: '> 35 dB'
+  margin_pct: 21.0
+  worst_condition:
+    corner: tt
+    temperature: 125.0
+    cload: 5.0e-12
+  reason: ''
+- id: B1
+  text: Gain-bandwidth product > 5 MHz across supply/temperature pairs
+  measure: lib.gain_bandwidth
+  simulator: ngspice
+  unit: Hz
+  informative: false
+  requires: []
+  n_points: 3
+  n_bad: 0
+  status: PASS
+  value: 8898403.705466392
+  display_value: 8.90 MHz
+  limit: '> 5 MHz'
+  margin_pct: 78.0
+  worst_condition:
+    corner: tt
+    vdd: 1.6
+    temperature: 125.0
+  reason: ''
+- id: N1
+  text: Open-loop integrated output noise (10 Hz - 100 MHz) < 5 mVrms
+  measure: open_loop_output_noise
+  simulator: ngspice
+  unit: V
+  informative: false
+  requires: []
+  n_points: 1
+  n_bad: 0
+  status: PASS
+  value: 0.0025434946966983816
+  display_value: 2.54 mV
+  limit: < 5 mV
+  margin_pct: 49.1
+  worst_condition:
+    corner: tt
+  reason: ''
+- id: PS1
+  text: DC power-supply rejection ratio (PSRR) > 30 dB
+  measure: lib.psrr
+  simulator: ngspice
+  unit: dB
+  informative: false
+  requires: []
+  n_points: 1
+  n_bad: 0
+  status: PASS
+  value: 44.24348649899295
+  display_value: 44.24 dB
+  limit: '> 30 dB'
+  margin_pct: 47.5
+  worst_condition:
+    corner: tt
+  reason: ''
+- id: CM1
+  text: DC common-mode rejection ratio (CMRR) > 45 dB
+  measure: lib.cmrr
+  simulator: ngspice
+  unit: dB
+  informative: false
+  requires: []
+  n_points: 1
+  n_bad: 0
+  status: PASS
+  value: 95.25736798135566
+  display_value: 95.26 dB
+  limit: '> 45 dB'
+  margin_pct: 111.7
+  worst_condition:
+    corner: tt
+  reason: ''
+- id: SR1
+  text: Unity-gain slew rate > 4 V/us across corners
+  measure: lib.slew_rate
+  simulator: ngspice
+  unit: V/s
+  informative: false
+  requires: []
+  n_points: 2
+  n_bad: 0
+  status: PASS
+  value: 4454917.2264949605
+  display_value: 4.45 V/us
+  limit: '> 4 V/us'
+  margin_pct: 11.4
+  worst_condition:
+    corner: ss
+  reason: ''
+- id: TS1
+  text: Unity-gain 1% settling time < 200 ns at 2 pF load
+  measure: lib.settling_time
+  simulator: ngspice
+  unit: s
+  informative: false
+  requires: []
+  n_points: 2
+  n_bad: 0
+  status: PASS
+  value: 7.436948997211541e-08
+  display_value: 74.37 ns
+  limit: < 200 ns
+  margin_pct: 62.8
+  worst_condition:
+    corner: ss
+    cload: 2.0e-12
+  reason: ''
+- id: DC1
+  text: Open-loop DC output swing (informative)
+  measure: output_swing
+  simulator: ngspice
+  unit: V
+  informative: true
+  requires: []
+  n_points: 1
+  n_bad: 0
+  status: INFO
+  value: 1.5532868106718358
+  display_value: 1.55 V
+  limit: ''
+  margin_pct: null
+  worst_condition:
+    corner: tt
+  reason: ''
+- id: O1
+  text: Input offset voltage spread < 20 mV (1 sigma, local mismatch MC)
+  measure: input_offset
+  simulator: ngspice
+  unit: V
+  informative: false
+  requires: []
+  n_points: 50
+  n_bad: 0
+  stats:
+    samples: 50
+    mean: -0.0012562499999999998
+    std: 0.008957342769037214
+    ci_95:
+    - 0.007127361405185957
+    - 0.010697939639212159
+  status: PASS
+  value: 0.008957342769037214
+  display_value: 8.96 mV
+  limit: < 20 mV
+  margin_pct: 55.2
+  worst_condition:
+    corner: mc
+  reason: ''
+- id: D1
+  text: Unity-gain 50% step delay (after Vos compensation) < 50 ns
+  measure: step_delay_after_vos
+  simulator: ngspice
+  unit: s
+  informative: false
+  requires:
+  - id: O1
+    status: PASS
+  n_points: 2
+  n_bad: 0
+  status: PASS
+  value: 1.2576225034870621e-08
+  display_value: 12.58 ns
+  limit: < 50 ns
+  margin_pct: 74.8
+  worst_condition:
+    corner: ss
+  reason: ''
+- id: PM1
+  text: Closed-loop unity-gain phase margin >= 60 deg (Spectre stb)
+  measure: lib.phase_margin
+  simulator: ngspice
+  unit: deg
+  informative: false
+  requires: []
+  n_points: 3
+  n_bad: 3
+  status: NOT_EVALUATED
+  value: null
+  display_value: ''
+  limit: '>= 60 deg'
+  margin_pct: null
+  worst_condition: {}
+  reason: ngspice cannot render Spectre-native testbench stb.scs (Spectre deck .scs);
+    use --sim spectre or expect not_evaluated
+figures:
+- kind: figure
+  check: P1
+  caption: Distribution across conditions
+  path: assets/P1_summary.png
+- kind: figure
+  check: G1
+  caption: Open-loop AC Bode response across temperature and load capacitance
+  path: assets/G1_open_loop_ac_bode_response_across_temperature_and_load_capac.png
+- kind: analytic
+  check: G1
+  title: Open-loop DC gain across temperature and load
+  markdown: '| Corner | Temp (°C) | Cload (pF) | DC Gain (dB) |
+
+    | --- | --- | --- | --- |
+
+    | tt | -40 | 1 | 45.92 |
+
+    | tt | 27 | 1 | 44.24 |
+
+    | tt | 125 | 1 | 42.36 |
+
+    | tt | -40 | 5 | 45.92 |
+
+    | tt | 27 | 5 | 44.24 |
+
+    | tt | 125 | 5 | 42.36 |'
+- kind: figure
+  check: B1
+  caption: Worst-case waveform (corner=tt, temperature=125, vdd=1.6)
+  path: assets/B1_waveform.png
+- kind: figure
+  check: N1
+  caption: Output noise spectral density and cumulative integrated RMS noise
+  path: assets/N1_output_noise_spectral_density_and_cumulative_integrated_rms_.png
+- kind: figure
+  check: PS1
+  caption: Worst-case waveform (corner=tt)
+  path: assets/PS1_waveform.png
+- kind: figure
+  check: CM1
+  caption: Worst-case waveform (corner=tt)
+  path: assets/CM1_waveform.png
+- kind: figure
+  check: SR1
+  caption: Worst-case waveform (corner=ss)
+  path: assets/SR1_waveform.png
+- kind: figure
+  check: TS1
+  caption: Worst-case waveform (corner=ss, cload=2p)
+  path: assets/TS1_waveform.png
+- kind: figure
+  check: DC1
+  caption: Open-loop DC transfer characteristic and output voltage swing
+  path: assets/DC1_open_loop_dc_transfer_characteristic_and_output_voltage_swin.png
+- kind: figure
+  check: O1
+  caption: Monte Carlo input-referred offset distribution (local Vth mismatch)
+  path: assets/O1_monte_carlo_input_referred_offset_distribution_local_vth_mis.png
+- kind: analytic
+  check: O1
+  title: Monte Carlo input offset statistics
+  markdown: '| Samples | Mean (mV) | Std 1σ (mV) | Min (mV) | Max (mV) |
+
+    | --- | --- | --- | --- | --- |
+
+    | 50 | -1.26 | 8.96 | -28.65 | +16.23 |'
+- kind: figure
+  check: D1
+  caption: Unity-gain transient step response across corners (offset-compensated)
+  path: assets/D1_unity_gain_transient_step_response_across_corners_offset_com.png
+- kind: analytic
+  check: D1
+  title: Step delay summary by corner
+  markdown: '| Corner | Min (ns) | Max (ns) |
+
+    | --- | --- | --- |
+
+    | ss | 12.58 | 12.58 |
+
+    | tt | 11.71 | 11.71 |'
+schematics:
+- &id001
+  kind: schematic
+  source: rnl
+  path: assets/schematic.svg
+  netlist: dut.cir
+  cell: ota_5t
+  caption: Schematic (dut.cir)
+schematic: *id001

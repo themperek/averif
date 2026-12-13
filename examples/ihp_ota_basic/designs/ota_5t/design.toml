@@ -1,0 +1,26 @@
+name = "ota_5t"
+description = "5-transistor NMOS-input differential OTA in IHP SG13G2"
+netlist = "dut/dut.cir"
+
+[testbenches]
+tb_ac_op = "tb/ac_op.cir"       # Portable SPICE testbench (ngspice + Spectre)
+tb_stb   = "tb/stb.scs"         # Spectre-native stability testbench with iprobe
+
+[analyses]
+dcop = "tb_ac_op"
+ac   = "tb_ac_op"
+stb  = "tb_stb"
+
+[roles]
+input_p = "inp"
+input_n = "inn"
+output  = "out"
+supply  = "Vdd:p"
+feedback_probe = "iprobe0"
+
+[parameters]
+temperature = "27"
+vdd = "1.2"
+vcm = "0.6"
+ibias = "20u"
+cload = "1p"

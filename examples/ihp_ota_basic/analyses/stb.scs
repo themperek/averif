@@ -1,0 +1,2 @@
+// Spectre stability analysis (loop gain via iprobe).
+stb stb start=1 stop=1G dec=10 probe={feedback_probe}

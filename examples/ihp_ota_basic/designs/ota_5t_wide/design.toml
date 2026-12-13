@@ -1,0 +1,27 @@
+name = "ota_5t_wide"
+description = "5T OTA twin with wider differential pair (multi-design demo)"
+netlist = "dut/dut_wide.cir"
+based_on = "ota_5t"
+
+[testbenches]
+tb_ac_op = "tb/ac_op.cir"
+tb_stb   = "tb/stb.scs"
+
+[analyses]
+dcop = "tb_ac_op"
+ac   = "tb_ac_op"
+stb  = "tb_stb"
+
+[roles]
+input_p = "inp"
+input_n = "inn"
+output  = "out"
+supply  = "Vdd:p"
+feedback_probe = "iprobe0"
+
+[parameters]
+temperature = "27"
+vdd = "1.2"
+vcm = "0.6"
+ibias = "20u"
+cload = "1p"

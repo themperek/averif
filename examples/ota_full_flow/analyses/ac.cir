@@ -1,0 +1,2 @@
+* Small-signal open-loop AC sweep
+.ac dec 20 1 1G

@@ -1,0 +1,29 @@
+name = "TEMPLATE"
+description = "Five-transistor OTA with level-1 MOS models. Not a foundry PDK."
+netlist = "dut/dut.cir"
+
+[testbenches]
+tb_ac_op = "tb/ac_op.cir"
+tb_stb = "tb/stb_tian.cir"
+
+[analyses]
+ac = "tb_ac_op"
+dcop = "tb_ac_op"
+ac_stb = "tb_stb"
+
+[roles]
+input_p = "inp"
+input_n = "inn"
+output = "out"
+supply = "Vdd:p"
+loop_v = "inn"
+loop_i = "Vinj:p"
+
+[parameters]
+temperature = "27"
+vdd = "1.8"
+vcm = "0.9"
+ibias = "10u"
+cload = "1p"
+ac_v = "0"
+ac_i = "0"

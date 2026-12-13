@@ -1,0 +1,696 @@
+schema_version: 1
+invocation: 20261116-115212_pixel_fe_run
+created: '2026-11-16T12:58:41Z'
+project: ihp_pixel_fe
+design:
+  name: pixel_fe
+  design_hash: 997cbb43f28c
+  parameters:
+    temperature: 27.0
+    vdd: 1.2
+    ipre: 2.0e-06
+    ikrum: 5.0e-09
+    idisc: 1.0e-06
+    itrim: 6.000000000000001e-09
+    vcasc: 0.5
+    vfbk_e: 0.4
+    vfbk_h: 0.8
+    vfbk: 0.4
+    vthr: 0.43
+    pol: 0.0
+    b0: 0.0
+    b1: 0.0
+    b2: 0.0
+    b3: 0.0
+    b4: 1.2
+    cdet: 5.0e-14
+    ileak: 0.0
+    iqin: 0.0
+    cload: 5.000000000000001e-15
+    tstop: 3.0000000000000004e-07
+provenance:
+  engine: ngspice
+  git_commit: a2d491e
+  git_dirty: true
+  n_simulated: 15496
+  wall_s: 3989.099355
+  started_at: '2026-11-16T11:52:12.339064+00:00'
+  finished_at: '2026-11-16T12:58:41.438438+00:00'
+  filter:
+    profile: signoff
+verdict: FAIL
+counts:
+  total: 29
+  passed: 17
+  failed: 1
+  not_evaluated: 1
+  not_usable: 0
+  info: 10
+checks:
+- id: P1
+  text: Pixel analog current < 8 uA (Timepix4 analog budget ~7.5 uA)
+  measure: quiescent_current
+  simulator: ngspice
+  unit: A
+  informative: false
+  requires: []
+  status: PASS
+  value: 4.199932703515887e-06
+  display_value: 4.20 uA
+  limit: < 8 uA
+  margin_pct: 47.5
+  worst_condition:
+    corner: tt
+    polarity: h
+  reason: ''
+- id: H1
+  text: 10 keV deposit fires the pixel at a 3 keV threshold
+  measure: hit
+  simulator: ngspice
+  unit: ''
+  informative: false
+  requires: []
+  status: PASS
+  value: 1.0
+  display_value: '1.00'
+  limit: '> 0.5'
+  margin_pct: 100.0
+  worst_condition:
+    corner: tt
+    polarity: e
+    energy_keV: 10.0
+    threshold_keV: 3.0
+  reason: ''
+- id: H2
+  text: 2 keV deposit does not fire the pixel at a 3 keV threshold
+  measure: hit
+  simulator: ngspice
+  unit: ''
+  informative: false
+  requires: []
+  status: PASS
+  value: 0.0
+  display_value: '0.00'
+  limit: < 0.5
+  margin_pct: 100.0
+  worst_condition:
+    corner: tt
+    polarity: e
+    energy_keV: 2.0
+    threshold_keV: 3.0
+  reason: ''
+- id: H3
+  text: 40 keV deposit fires the pixel at a 30 keV threshold
+  measure: hit
+  simulator: ngspice
+  unit: ''
+  informative: false
+  requires: []
+  status: PASS
+  value: 1.0
+  display_value: '1.00'
+  limit: '> 0.5'
+  margin_pct: 100.0
+  worst_condition:
+    corner: tt
+    polarity: h
+    energy_keV: 40.0
+    threshold_keV: 30.0
+  reason: ''
+- id: G1
+  text: Charge gain at 5 keV
+  measure: charge_gain
+  simulator: ngspice
+  unit: V/e
+  informative: true
+  requires: []
+  status: INFO
+  value: 3.178888405132527e-05
+  display_value: 31.79 uV/e
+  limit: ''
+  margin_pct: null
+  worst_condition:
+    corner: tt
+    polarity: h
+  reason: ''
+- id: A1
+  text: CSA pulse amplitude up to 40 keV
+  measure: pulse_amplitude
+  simulator: ngspice
+  unit: V
+  informative: true
+  requires: []
+  status: INFO
+  value: 0.37218531909700914
+  display_value: 372.19 mV
+  limit: ''
+  margin_pct: null
+  worst_condition:
+    corner: tt
+    energy_keV: 40.0
+    polarity: h
+  reason: ''
+- id: L1
+  text: Gain deviation from 5 keV gain within 10 % up to 40 keV
+  measure: gain_nonlinearity
+  simulator: ngspice
+  unit: ''
+  informative: false
+  requires: []
+  status: PASS
+  value: 0.06835805600373757
+  display_value: '0.07'
+  limit: < 0.1
+  margin_pct: 31.6
+  worst_condition:
+    corner: tt
+    polarity: h
+  reason: ''
+- id: K1
+  text: CSA peaking time at 10 keV
+  measure: peaking_time
+  simulator: ngspice
+  unit: s
+  informative: true
+  requires: []
+  status: INFO
+  value: 3.1736000000000053e-08
+  display_value: 31.74 ns
+  limit: ''
+  margin_pct: null
+  worst_condition:
+    corner: tt
+    polarity: e
+  reason: ''
+- id: N1
+  text: ENC < 500 eV for detector capacitance up to 100 fF
+  measure: enc
+  simulator: ngspice
+  unit: eV
+  informative: false
+  requires: []
+  status: PASS
+  value: 406.3497725645204
+  display_value: 406.35 eV
+  limit: < 500 eV
+  margin_pct: 18.7
+  worst_condition:
+    corner: tt
+    cdet: 1.0e-13
+    polarity: e
+  reason: ''
+- id: T1
+  text: Time over threshold, 4 to 40 keV
+  measure: tot
+  simulator: ngspice
+  unit: s
+  informative: true
+  requires: []
+  status: INFO
+  value: 6.955277762288965e-07
+  display_value: 695.53 ns
+  limit: ''
+  margin_pct: null
+  worst_condition:
+    corner: tt
+    energy_keV: 40.0
+    polarity: e
+  reason: ''
+- id: T2
+  text: ToT increases monotonically from 4 to 40 keV
+  measure: tot_min_step
+  simulator: ngspice
+  unit: s
+  informative: false
+  requires: []
+  status: PASS
+  value: 3.4379323350071914e-08
+  display_value: 34.38 ns
+  limit: '> 0 s'
+  margin_pct: null
+  worst_condition:
+    corner: tt
+    polarity: e
+  reason: ''
+- id: D1
+  text: Time of arrival (discriminator delay) versus energy
+  measure: time_of_arrival
+  simulator: ngspice
+  unit: s
+  informative: true
+  requires: []
+  status: INFO
+  value: 6.338576264222752e-08
+  display_value: 63.39 ns
+  limit: ''
+  margin_pct: null
+  worst_condition:
+    corner: tt
+    energy_keV: 4.0
+    polarity: e
+  reason: ''
+- id: S1
+  text: Trim DAC step in energy (nominal pixel)
+  measure: trim_lsb
+  simulator: ngspice
+  unit: eV
+  informative: true
+  requires: []
+  status: INFO
+  value: 185.7634513608871
+  display_value: 185.76 eV
+  limit: ''
+  margin_pct: null
+  worst_condition:
+    corner: tt
+    threshold_keV: 3.0
+    polarity: e
+  reason: ''
+- id: U1
+  text: Untrimmed threshold dispersion (1 sigma), 3 keV threshold, electrons
+  measure: untrimmed_threshold_error
+  simulator: ngspice
+  unit: eV
+  informative: true
+  requires: []
+  stats:
+    samples: 50
+    mean: -127.716064453125
+    std: 573.3224044549828
+    ci_95:
+    - 478.0797235526171
+    - 653.9414915865518
+  status: INFO
+  value: 573.3224044549828
+  display_value: 573.32 eV
+  limit: ''
+  margin_pct: null
+  worst_condition:
+    corner: mc
+  reason: ''
+- id: R1
+  text: Trimmed threshold dispersion < 300 eV (1 sigma), 3 keV threshold, electrons
+  measure: trimmed_threshold_error
+  simulator: ngspice
+  unit: eV
+  informative: false
+  requires: []
+  stats:
+    samples: 50
+    mean: -51.177978515625
+    std: 323.4125757585169
+    ci_95:
+    - 45.670630980430516
+    - 546.3042468183523
+  status: FAIL
+  value: 323.4125757585169
+  display_value: 323.41 eV
+  limit: < 300 eV
+  margin_pct: -7.8
+  worst_condition:
+    corner: mc
+  reason: ''
+- id: C1
+  text: Every pixel inside the trim range, 3 keV threshold, electrons
+  measure: trim_coverage
+  simulator: ngspice
+  unit: eV
+  informative: false
+  requires: []
+  status: NOT_EVALUATED
+  value: null
+  display_value: ''
+  limit: '> 0 eV'
+  margin_pct: null
+  worst_condition: {}
+  reason: threshold_energy endpoints do not bracket a transition
+- id: U2
+  text: Untrimmed threshold dispersion (1 sigma), 3 keV threshold, holes
+  measure: untrimmed_threshold_error
+  simulator: ngspice
+  unit: eV
+  informative: true
+  requires: []
+  stats:
+    samples: 50
+    mean: 107.2998046875
+    std: 462.47538294382906
+    ci_95:
+    - 382.5933032139258
+    - 526.2888576650676
+  status: INFO
+  value: 462.47538294382906
+  display_value: 462.48 eV
+  limit: ''
+  margin_pct: null
+  worst_condition:
+    corner: mc
+  reason: ''
+- id: R2
+  text: Trimmed threshold dispersion < 300 eV (1 sigma), 3 keV threshold, holes
+  measure: trimmed_threshold_error
+  simulator: ngspice
+  unit: eV
+  informative: false
+  requires: []
+  stats:
+    samples: 50
+    mean: 8.575439453125
+    std: 33.57499734844126
+    ci_95:
+    - 27.80432454667834
+    - 39.03917047667171
+  status: PASS
+  value: 33.57499734844126
+  display_value: 33.57 eV
+  limit: < 300 eV
+  margin_pct: 88.8
+  worst_condition:
+    corner: mc
+  reason: ''
+- id: C2
+  text: Every pixel inside the trim range, 3 keV threshold, holes
+  measure: trim_coverage
+  simulator: ngspice
+  unit: eV
+  informative: false
+  requires: []
+  stats:
+    samples: 50
+    mean: 1597.498779296875
+    std: 313.0003620874251
+    ci_95:
+    - 256.202095368417
+    - 359.38815341409895
+  status: PASS
+  value: 852.325439453125
+  display_value: 852.33 eV
+  limit: '> 0 eV'
+  margin_pct: null
+  worst_condition:
+    corner: mc
+  reason: ''
+- id: U3
+  text: Untrimmed threshold dispersion (1 sigma), 30 keV threshold, electrons
+  measure: untrimmed_threshold_error
+  simulator: ngspice
+  unit: eV
+  informative: true
+  requires: []
+  stats:
+    samples: 50
+    mean: -120.30029296875
+    std: 496.4299581029668
+    ci_95:
+    - 407.6756623774072
+    - 569.0833752763572
+  status: INFO
+  value: 496.4299581029668
+  display_value: 496.43 eV
+  limit: ''
+  margin_pct: null
+  worst_condition:
+    corner: mc
+  reason: ''
+- id: R3
+  text: Trimmed threshold dispersion < 300 eV (1 sigma), 30 keV threshold, electrons
+  measure: trimmed_threshold_error
+  simulator: ngspice
+  unit: eV
+  informative: false
+  requires: []
+  stats:
+    samples: 50
+    mean: 10.223388671875
+    std: 41.10000094814802
+    ci_95:
+    - 33.139106426094955
+    - 48.05784467220752
+  status: PASS
+  value: 41.10000094814802
+  display_value: 41.10 eV
+  limit: < 300 eV
+  margin_pct: 86.3
+  worst_condition:
+    corner: mc
+  reason: ''
+- id: C3
+  text: Every pixel inside the trim range, 30 keV threshold, electrons
+  measure: trim_coverage
+  simulator: ngspice
+  unit: eV
+  informative: false
+  requires: []
+  stats:
+    samples: 50
+    mean: 1897.69287109375
+    std: 331.8685589263015
+    ci_95:
+    - 264.79362306618276
+    - 399.77101895973664
+  status: PASS
+  value: 873.260498046875
+  display_value: 873.26 eV
+  limit: '> 0 eV'
+  margin_pct: null
+  worst_condition:
+    corner: mc
+  reason: ''
+- id: U4
+  text: Untrimmed threshold dispersion (1 sigma), 30 keV threshold, holes
+  measure: untrimmed_threshold_error
+  simulator: ngspice
+  unit: eV
+  informative: true
+  requires: []
+  stats:
+    samples: 50
+    mean: 83.06884765625
+    std: 418.5789859098699
+    ci_95:
+    - 340.6101166072148
+    - 485.56622681953127
+  status: INFO
+  value: 418.5789859098699
+  display_value: 418.58 eV
+  limit: ''
+  margin_pct: null
+  worst_condition:
+    corner: mc
+  reason: ''
+- id: R4
+  text: Trimmed threshold dispersion < 300 eV (1 sigma), 30 keV threshold, holes
+  measure: trimmed_threshold_error
+  simulator: ngspice
+  unit: eV
+  informative: false
+  requires: []
+  stats:
+    samples: 50
+    mean: 1.068115234375
+    std: 36.99289103584756
+    ci_95:
+    - 30.37630808863997
+    - 42.98701303312469
+  status: PASS
+  value: 36.99289103584756
+  display_value: 36.99 eV
+  limit: < 300 eV
+  margin_pct: 87.7
+  worst_condition:
+    corner: mc
+  reason: ''
+- id: C4
+  text: Every pixel inside the trim range, 30 keV threshold, holes
+  measure: trim_coverage
+  simulator: ngspice
+  unit: eV
+  informative: false
+  requires: []
+  stats:
+    samples: 50
+    mean: 1684.3017578125
+    std: 373.4228146109125
+    ci_95:
+    - 308.7569387948272
+    - 432.7477266920671
+  status: PASS
+  value: 783.233642578125
+  display_value: 783.23 eV
+  limit: '> 0 eV'
+  margin_pct: null
+  worst_condition:
+    corner: mc
+  reason: ''
+- id: P2
+  text: Pixel analog current < 8 uA over PVT
+  measure: quiescent_current
+  simulator: ngspice
+  unit: A
+  informative: false
+  requires: []
+  status: PASS
+  value: 4.448808779978654e-06
+  display_value: 4.45 uA
+  limit: < 8 uA
+  margin_pct: 44.4
+  worst_condition:
+    corner: ff
+    temperature: 60.0
+    polarity: h
+  reason: ''
+- id: N2
+  text: ENC < 500 eV at 50 fF over PVT
+  measure: enc
+  simulator: ngspice
+  unit: eV
+  informative: false
+  requires: []
+  status: PASS
+  value: 342.02925178607245
+  display_value: 342.03 eV
+  limit: < 500 eV
+  margin_pct: 31.6
+  worst_condition:
+    corner: ff
+    temperature: 60.0
+    polarity: e
+  reason: ''
+- id: H4
+  text: 10 keV deposit fires at a recalibrated 3 keV threshold over PVT
+  measure: hit
+  simulator: ngspice
+  unit: ''
+  informative: false
+  requires: []
+  status: PASS
+  value: 1.0
+  display_value: '1.00'
+  limit: '> 0.5'
+  margin_pct: 100.0
+  worst_condition:
+    corner: ff
+    temperature: -20.0
+    polarity: h
+    energy_keV: 10.0
+    threshold_keV: 3.0
+  reason: ''
+- id: H5
+  text: 2 keV deposit stays below a recalibrated 3 keV threshold over PVT
+  measure: hit
+  simulator: ngspice
+  unit: ''
+  informative: false
+  requires: []
+  status: PASS
+  value: 0.0
+  display_value: '0.00'
+  limit: < 0.5
+  margin_pct: 100.0
+  worst_condition:
+    corner: ff
+    temperature: 27.0
+    polarity: h
+    energy_keV: 2.0
+    threshold_keV: 3.0
+  reason: ''
+figures:
+- kind: figure
+  check: H1
+  caption: 'Hit transients: CSA output and discriminator output'
+  path: assets/H1_hit_transients_csa_output_and_discriminator_outp.png
+- kind: figure
+  check: H2
+  caption: 'Hit transients: CSA output and discriminator output'
+  path: assets/H2_hit_transients_csa_output_and_discriminator_outp.png
+- kind: figure
+  check: H3
+  caption: 'Hit transients: CSA output and discriminator output'
+  path: assets/H3_hit_transients_csa_output_and_discriminator_outp.png
+- kind: figure
+  check: A1
+  caption: CSA output pulses (baseline subtracted)
+  path: assets/A1_csa_output_pulses_baseline_subtracted.png
+- kind: figure
+  check: A1
+  caption: 'Gain linearity: amplitude per keV, relative to 5 keV'
+  path: assets/A1_gain_linearity_amplitude_per_kev_relative_to_5_k.png
+- kind: figure
+  check: N1
+  caption: CSA output noise density (worst case)
+  path: assets/N1_csa_output_noise_density_worst_case.png
+- kind: figure
+  check: T1
+  caption: Time over threshold versus energy
+  path: assets/T1_time_over_threshold_versus_energy.png
+- kind: figure
+  check: U1
+  caption: Threshold dispersion before trimming
+  path: assets/U1_threshold_dispersion_before_trimming.png
+- kind: figure
+  check: R1
+  caption: Threshold dispersion after trimming
+  path: assets/R1_threshold_dispersion_after_trimming.png
+- kind: figure
+  check: U2
+  caption: Threshold dispersion before trimming
+  path: assets/U2_threshold_dispersion_before_trimming.png
+- kind: figure
+  check: R2
+  caption: Threshold dispersion after trimming
+  path: assets/R2_threshold_dispersion_after_trimming.png
+- kind: figure
+  check: U3
+  caption: Threshold dispersion before trimming
+  path: assets/U3_threshold_dispersion_before_trimming.png
+- kind: figure
+  check: R3
+  caption: Threshold dispersion after trimming
+  path: assets/R3_threshold_dispersion_after_trimming.png
+- kind: figure
+  check: U4
+  caption: Threshold dispersion before trimming
+  path: assets/U4_threshold_dispersion_before_trimming.png
+- kind: figure
+  check: R4
+  caption: Threshold dispersion after trimming
+  path: assets/R4_threshold_dispersion_after_trimming.png
+- kind: figure
+  check: N2
+  caption: CSA output noise density (worst case)
+  path: assets/N2_csa_output_noise_density_worst_case.png
+- kind: figure
+  check: H4
+  caption: 'Hit transients: CSA output and discriminator output'
+  path: assets/H4_hit_transients_csa_output_and_discriminator_outp.png
+- kind: figure
+  check: H5
+  caption: 'Hit transients: CSA output and discriminator output'
+  path: assets/H5_hit_transients_csa_output_and_discriminator_outp.png
+schematics:
+- &id001
+  kind: schematic
+  source: rnl
+  path: assets/schematic_pixel_fe.svg
+  netlist: dut.cir
+  cell: pixel_fe
+  caption: pixel_fe
+- kind: schematic
+  source: rnl
+  path: assets/schematic_pre_amp.svg
+  netlist: dut.cir
+  cell: pre_amp
+  caption: pre_amp
+- kind: schematic
+  source: rnl
+  path: assets/schematic_comparator.svg
+  netlist: dut.cir
+  cell: comparator
+  caption: comparator
+- kind: schematic
+  source: rnl
+  path: assets/schematic_pixel_trim_dac.svg
+  netlist: dut.cir
+  cell: pixel_trim_dac
+  caption: pixel_trim_dac
+schematic: *id001

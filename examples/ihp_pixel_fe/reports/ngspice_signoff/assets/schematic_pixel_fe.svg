@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1591" height="1089" viewBox="-312.51 -388.86 1591.27 1089.20" font-family="Noto Sans SC, Noto Sans CJK SC, Source Han Sans SC, sans-serif" style="font-kerning:none;font-variant-ligatures:none;text-spacing-trim:space-all;text-autospace:no-autospace">
+<rect class="backdrop" x="-312.51" y="-388.86" width="1591.27" height="1089.20" fill="#ffffff"/>
+<g data-id="#Xpre"><path d="M-140.00,-0.00 L140.00,-0.00 L140.00,-280.00 L-140.00,-280.00 L-140.00,-0.00 Z" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="#Xpre"><text x="0.00" y="-154.00" font-size="14.00" textLength="51.39" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">preamp</text></g>
+<g data-id="#Xpre"><text x="0.00" y="-112.00" font-size="14.00" textLength="75.77" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">CSA + Krum</text></g>
+<g data-id="#Xpre"><text x="-133.70" y="-192.64" font-size="7.70" textLength="13.88" lengthAdjust="spacingAndGlyphs" fill="#6b6b70" xml:space="preserve">pad</text></g>
+<g data-id="#Xpre"><text x="105.29" y="-192.64" font-size="7.70" textLength="28.41" lengthAdjust="spacingAndGlyphs" fill="#6b6b70" xml:space="preserve">csa_out</text></g>
+<g data-id="#Xpre"><text x="-133.70" y="-136.64" font-size="7.70" textLength="19.80" lengthAdjust="spacingAndGlyphs" fill="#6b6b70" xml:space="preserve">vcasc</text></g>
+<g data-id="#Xpre"><text x="-140.94" y="-8.52" font-size="7.70" textLength="29.88" lengthAdjust="spacingAndGlyphs" fill="#6b6b70" xml:space="preserve">vbp_pre</text></g>
+<g data-id="#Xcmp"><path d="M336.00,28.00 L672.00,28.00 L672.00,-280.00 L336.00,-280.00 L336.00,28.00 Z" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="#Xcmp"><text x="504.00" y="-154.00" font-size="14.00" textLength="77.66" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">comparator</text></g>
+<g data-id="#Xcmp"><text x="504.00" y="-112.00" font-size="14.00" textLength="52.82" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">3 stages</text></g>
+<g data-id="#Xcmp"><text x="342.30" y="-192.64" font-size="7.70" textLength="28.41" lengthAdjust="spacingAndGlyphs" fill="#6b6b70" xml:space="preserve">csa_out</text></g>
+<g data-id="#Xcmp"><text x="342.30" y="-108.64" font-size="7.70" textLength="14.58" lengthAdjust="spacingAndGlyphs" fill="#6b6b70" xml:space="preserve">vthr</text></g>
+<g data-id="#Xcmp"><text x="656.01" y="-220.64" font-size="7.70" textLength="9.69" lengthAdjust="spacingAndGlyphs" fill="#6b6b70" xml:space="preserve">hit</text></g>
+<g data-id="#Xcmp"><text x="357.27" y="19.48" font-size="7.70" textLength="13.47" lengthAdjust="spacingAndGlyphs" fill="#6b6b70" xml:space="preserve">vbn</text></g>
+<g data-id="#Xcmp"><text x="457.48" y="19.48" font-size="7.70" textLength="9.05" lengthAdjust="spacingAndGlyphs" fill="#6b6b70" xml:space="preserve">d1</text></g>
+<g data-id="#Xcmp"><text x="541.48" y="19.48" font-size="7.70" textLength="9.05" lengthAdjust="spacingAndGlyphs" fill="#6b6b70" xml:space="preserve">d2</text></g>
+<g data-id="#Xtrim"><path d="M336.00,476.00 L672.00,476.00 L672.00,196.00 L336.00,196.00 L336.00,476.00 Z" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="#Xtrim"><text x="504.00" y="322.00" font-size="14.00" textLength="57.74" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">trim DAC</text></g>
+<g data-id="#Xtrim"><text x="504.00" y="364.00" font-size="14.00" textLength="28.69" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">5 bit</text></g>
+<g data-id="#Xtrim"><text x="457.48" y="211.23" font-size="7.70" textLength="9.05" lengthAdjust="spacingAndGlyphs" fill="#6b6b70" xml:space="preserve">d1</text></g>
+<g data-id="#Xtrim"><text x="541.48" y="211.23" font-size="7.70" textLength="9.05" lengthAdjust="spacingAndGlyphs" fill="#6b6b70" xml:space="preserve">d2</text></g>
+<g data-id="#Xtrim"><text x="375.55" y="467.48" font-size="7.70" textLength="32.91" lengthAdjust="spacingAndGlyphs" fill="#6b6b70" xml:space="preserve">vbn_trim</text></g>
+<g data-id="#Xtrim"><text x="342.30" y="255.36" font-size="7.70" textLength="9.03" lengthAdjust="spacingAndGlyphs" fill="#6b6b70" xml:space="preserve">b0</text></g>
+<g data-id="#Xtrim"><text x="342.30" y="297.36" font-size="7.70" textLength="9.03" lengthAdjust="spacingAndGlyphs" fill="#6b6b70" xml:space="preserve">b1</text></g>
+<g data-id="#Xtrim"><text x="342.30" y="339.36" font-size="7.70" textLength="9.03" lengthAdjust="spacingAndGlyphs" fill="#6b6b70" xml:space="preserve">b2</text></g>
+<g data-id="#Xtrim"><text x="342.30" y="381.36" font-size="7.70" textLength="9.03" lengthAdjust="spacingAndGlyphs" fill="#6b6b70" xml:space="preserve">b3</text></g>
+<g data-id="#Xtrim"><text x="342.30" y="423.36" font-size="7.70" textLength="9.03" lengthAdjust="spacingAndGlyphs" fill="#6b6b70" xml:space="preserve">b4</text></g>
+<g data-id="#Xpol"><path d="M896.00,-28.00 L1120.00,-28.00 L1120.00,-252.00 L896.00,-252.00 L896.00,-28.00 Z" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="#Xpol"><text x="1008.00" y="-154.00" font-size="14.00" textLength="27.30" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">XOR</text></g>
+<g data-id="#Xpol"><text x="1008.00" y="-112.00" font-size="14.00" textLength="50.88" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">polarity</text></g>
+<g data-id="#Xpol"><text x="902.30" y="-220.64" font-size="7.70" textLength="9.69" lengthAdjust="spacingAndGlyphs" fill="#6b6b70" xml:space="preserve">hit</text></g>
+<g data-id="#Xpol"><text x="902.30" y="-94.64" font-size="7.70" textLength="11.63" lengthAdjust="spacingAndGlyphs" fill="#6b6b70" xml:space="preserve">pol</text></g>
+<g data-id="#Xpol"><text x="1101.46" y="-220.64" font-size="7.70" textLength="12.24" lengthAdjust="spacingAndGlyphs" fill="#6b6b70" xml:space="preserve">out</text></g>
+<g data-id="a usage of $GROUND"><path d="M-84.00,-0.00 L-84.00,14.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $GROUND"><path d="M-92.95,14.00 L-75.05,14.00" fill="none" stroke="#1d1d1f" stroke-width="4.07"/></g>
+<g data-id="a usage of $GROUND"><path d="M-89.70,22.14 L-78.30,22.14" fill="none" stroke="#1d1d1f" stroke-width="4.07"/></g>
+<g data-id="a usage of $GROUND"><path d="M-87.26,29.47 L-80.74,29.47" fill="none" stroke="#1d1d1f" stroke-width="4.07"/></g>
+<g data-id="a usage of $GROUND"><path d="M420.00,28.00 L420.00,42.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $GROUND"><path d="M411.05,42.00 L428.95,42.00" fill="none" stroke="#1d1d1f" stroke-width="4.07"/></g>
+<g data-id="a usage of $GROUND"><path d="M414.30,50.14 L425.70,50.14" fill="none" stroke="#1d1d1f" stroke-width="4.07"/></g>
+<g data-id="a usage of $GROUND"><path d="M416.74,57.47 L423.26,57.47" fill="none" stroke="#1d1d1f" stroke-width="4.07"/></g>
+<g data-id="a usage of $GROUND"><path d="M1008.00,-28.00 L1008.00,-14.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $GROUND"><path d="M999.05,-14.00 L1016.95,-14.00" fill="none" stroke="#1d1d1f" stroke-width="4.07"/></g>
+<g data-id="a usage of $GROUND"><path d="M1002.30,-5.86 L1013.70,-5.86" fill="none" stroke="#1d1d1f" stroke-width="4.07"/></g>
+<g data-id="a usage of $GROUND"><path d="M1004.74,1.47 L1011.26,1.47" fill="none" stroke="#1d1d1f" stroke-width="4.07"/></g>
+<g data-id="a usage of $GROUND"><path d="M504.00,476.00 L504.00,490.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $GROUND"><path d="M495.05,490.00 L512.95,490.00" fill="none" stroke="#1d1d1f" stroke-width="4.07"/></g>
+<g data-id="a usage of $GROUND"><path d="M498.30,498.14 L509.70,498.14" fill="none" stroke="#1d1d1f" stroke-width="4.07"/></g>
+<g data-id="a usage of $GROUND"><path d="M500.74,505.47 L507.26,505.47" fill="none" stroke="#1d1d1f" stroke-width="4.07"/></g>
+<g data-id="a usage of $SUPPLY"><path d="M0.00,-280.00 L0.00,-305.90" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $SUPPLY"><path d="M-14.00,-309.23 L14.00,-309.23 L14.00,-304.70 L-14.00,-304.70 L-14.00,-309.23 Z" fill="#1d1d1f" stroke="none"/></g>
+<g data-id="a usage of $SUPPLY"><path d="M504.00,-280.00 L504.00,-305.90" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $SUPPLY"><path d="M490.00,-309.23 L518.00,-309.23 L518.00,-304.70 L490.00,-304.70 L490.00,-309.23 Z" fill="#1d1d1f" stroke="none"/></g>
+<g data-id="a usage of $SUPPLY"><path d="M1008.00,-252.00 L1008.00,-277.90" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $SUPPLY"><path d="M994.00,-281.23 L1022.00,-281.23 L1022.00,-276.70 L994.00,-276.70 L994.00,-281.23 Z" fill="#1d1d1f" stroke="none"/></g>
+<g data-id="a usage of $SUPPLY"><path d="M644.00,196.00 L644.00,170.10" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $SUPPLY"><path d="M630.00,166.77 L658.00,166.77 L658.00,171.30 L630.00,171.30 L630.00,166.77 Z" fill="#1d1d1f" stroke="none"/></g>
+<g data-id="a usage of $IO_PORT"><circle cx="228.08" cy="-280.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT"><path d="M238.00,-280.00 L231.55,-280.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT"><circle cx="-233.92" cy="-196.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT"><path d="M-224.00,-196.00 L-230.45,-196.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_out"><circle cx="1213.92" cy="-224.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_out"><path d="M1204.00,-224.00 L1210.45,-224.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT"><circle cx="242.08" cy="-112.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT"><path d="M252.00,-112.00 L245.55,-112.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT"><circle cx="802.08" cy="-98.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT"><path d="M812.00,-98.00 L805.55,-98.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT"><circle cx="-233.92" cy="-140.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT"><path d="M-224.00,-140.00 L-230.45,-140.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_pre"><circle cx="-126.00" cy="121.92" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_pre"><path d="M-126.00,112.00 L-126.00,118.45" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_fbk"><circle cx="28.00" cy="121.92" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_fbk"><path d="M28.00,112.00 L28.00,118.45" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_krum"><circle cx="84.00" cy="121.92" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_krum"><path d="M84.00,112.00 L84.00,118.45" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_disc"><circle cx="364.00" cy="121.92" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_disc"><path d="M364.00,112.00 L364.00,118.45" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_trim"><circle cx="392.00" cy="597.92" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_trim"><path d="M392.00,588.00 L392.00,594.45" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT"><circle cx="242.08" cy="252.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT"><path d="M252.00,252.00 L245.55,252.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT"><circle cx="242.08" cy="294.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT"><path d="M252.00,294.00 L245.55,294.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT"><circle cx="242.08" cy="336.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT"><path d="M252.00,336.00 L245.55,336.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT"><circle cx="242.08" cy="378.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT"><path d="M252.00,378.00 L245.55,378.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT"><circle cx="242.08" cy="420.00" r="3.47" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT"><path d="M252.00,420.00 L245.55,420.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $JUNCTION"><circle cx="238.00" cy="-196.00" r="5.29" fill="#1d1d1f" stroke="none"/></g>
+<g data-id="a usage of $SUPPLY::name"><text x="-16.27" y="-317.63" font-size="14.00" textLength="32.54" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">vdda</text></g>
+<g data-id="a usage of $SUPPLY::name"><text x="487.73" y="-317.63" font-size="14.00" textLength="32.54" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">vdda</text></g>
+<g data-id="a usage of $SUPPLY::name"><text x="991.73" y="-289.63" font-size="14.00" textLength="32.54" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">vdda</text></g>
+<g data-id="a usage of $SUPPLY::name"><text x="627.73" y="158.37" font-size="14.00" textLength="32.54" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">vdda</text></g>
+<g data-id="a wire"><path d="M140.00,-196.00 L238.00,-196.00 L336.00,-196.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT::name"><text x="168.84" y="-273.90" font-size="14.00" textLength="51.66" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">csa_out</text></g>
+<g data-id="a wire"><path d="M238.00,-196.00 L238.00,-280.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a wire"><path d="M672.00,-224.00 L896.00,-224.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a wire"><path d="M462.00,28.00 L462.00,196.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a wire"><path d="M546.00,28.00 L546.00,196.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT::name"><text x="-266.74" y="-189.90" font-size="14.00" textLength="25.24" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">pad</text></g>
+<g data-id="a wire"><path d="M-224.00,-196.00 L-140.00,-196.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_out::name"><text x="1221.50" y="-217.90" font-size="14.00" textLength="22.26" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">out</text></g>
+<g data-id="a wire"><path d="M1120.00,-224.00 L1204.00,-224.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT::name"><text x="208.00" y="-105.90" font-size="14.00" textLength="26.50" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">vthr</text></g>
+<g data-id="a wire"><path d="M252.00,-112.00 L336.00,-112.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT::name"><text x="773.36" y="-91.90" font-size="14.00" textLength="21.14" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">pol</text></g>
+<g data-id="a wire"><path d="M812.00,-98.00 L896.00,-98.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT::name"><text x="-277.51" y="-133.90" font-size="14.00" textLength="36.01" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">vcasc</text></g>
+<g data-id="a wire"><path d="M-224.00,-140.00 L-140.00,-140.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_pre::name"><text x="-119.90" y="183.82" font-size="14.00" transform="rotate(-90 -119.90 183.82)" textLength="54.32" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">vbp_pre</text></g>
+<g data-id="a wire"><path d="M-126.00,112.00 L-126.00,-0.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_fbk::name"><text x="34.10" y="157.72" font-size="14.00" transform="rotate(-90 34.10 157.72)" textLength="28.22" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">vfbk</text></g>
+<g data-id="a wire"><path d="M28.00,112.00 L28.00,-0.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_krum::name"><text x="90.10" y="196.57" font-size="14.00" transform="rotate(-90 90.10 196.57)" textLength="67.07" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">vbp_krum</text></g>
+<g data-id="a wire"><path d="M84.00,-0.00 L84.00,112.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_disc::name"><text x="370.10" y="188.03" font-size="14.00" transform="rotate(-90 370.10 188.03)" textLength="58.53" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">vbn_disc</text></g>
+<g data-id="a wire"><path d="M364.00,112.00 L364.00,28.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="%p_trim::name"><text x="398.10" y="665.34" font-size="14.00" transform="rotate(-90 398.10 665.34)" textLength="59.84" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">vbn_trim</text></g>
+<g data-id="a wire"><path d="M392.00,588.00 L392.00,476.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT::name"><text x="218.08" y="258.10" font-size="14.00" textLength="16.42" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">b0</text></g>
+<g data-id="a wire"><path d="M252.00,252.00 L336.00,252.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT::name"><text x="218.08" y="300.10" font-size="14.00" textLength="16.42" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">b1</text></g>
+<g data-id="a wire"><path d="M252.00,294.00 L336.00,294.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT::name"><text x="218.08" y="342.10" font-size="14.00" textLength="16.42" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">b2</text></g>
+<g data-id="a wire"><path d="M252.00,336.00 L336.00,336.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT::name"><text x="218.08" y="384.10" font-size="14.00" textLength="16.42" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">b3</text></g>
+<g data-id="a wire"><path d="M252.00,378.00 L336.00,378.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a usage of $IO_PORT::name"><text x="218.08" y="426.10" font-size="14.00" textLength="16.42" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">b4</text></g>
+<g data-id="a wire"><path d="M252.00,420.00 L336.00,420.00" fill="none" stroke="#1d1d1f" stroke-width="2.24"/></g>
+<g data-id="a text"><text x="504.00" y="-336.00" font-size="15.40" textLength="119.01" lengthAdjust="spacingAndGlyphs" fill="#1d1d1f" xml:space="preserve">analog front end</text></g>
+</svg>

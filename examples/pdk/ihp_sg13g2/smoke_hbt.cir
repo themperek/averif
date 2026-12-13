@@ -1,0 +1,12 @@
+* Smoke: IHP npn13G2 (VBIC) under ngspice (no OSDI).
+.lib 'models/cornerHBT.lib' hbt_typ
+Vc c 0 1.2
+Vb b 0 0.8
+Ve e 0 0
+Vbn bn 0 0
+Xq c b e bn npn13G2 Nx=1
+.control
+op
+print v(c) v(b) i(Vc) i(Vb)
+.endc
+.end

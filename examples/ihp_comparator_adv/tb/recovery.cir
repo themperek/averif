@@ -1,0 +1,9 @@
+* Two-cycle overdrive-recovery bench (portable SPICE + Spectre spice lang).
+* Long reset between evaluates so precharge can restore both outputs.
+Vdd  vdd 0 {vdd}
+Vclk clk 0 pwl(0 0 0.48n 0 0.5n {vdd} 0.8n {vdd} 0.82n 0 1.58n 0 1.6n {vdd} {tstop} {vdd})
+Vip  inp 0 pwl(0 'vcm+vos_sat/2' 1.3n 'vcm+vos_sat/2' 1.35n 'vcm+vos_small/2' {tstop} 'vcm+vos_small/2')
+Vin  inn 0 pwl(0 'vcm-vos_sat/2' 1.3n 'vcm-vos_sat/2' 1.35n 'vcm-vos_small/2' {tstop} 'vcm-vos_small/2')
+Xdut clk inp inn outp outn vdd 0 comparator
+Cloadp outp 0 {cload}
+Cloadn outn 0 {cload}

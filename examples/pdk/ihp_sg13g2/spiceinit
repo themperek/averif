@@ -1,0 +1,12 @@
+* Local ngspice init for the vendored IHP SG13G2 subset under examples/pdk/ihp_sg13g2.
+* Point SPICE_USERINIT or copy/symlink to ~/.spiceinit, or:
+*   ngspice -i -c "source <this file>" ...
+*
+* OSDI objects are built with:  (cd verilog-a && ./openvaf-compile-va.sh)
+* OpenVAF requires glibc >= 2.29 (not available on Rocky 8 / glibc 2.28).
+
+setcs sourcepath = ( $sourcepath ./models )
+
+* Load compiled compact models when present:
+osdi './osdi/psp103.osdi'
+osdi './osdi/psp103_nqs.osdi'

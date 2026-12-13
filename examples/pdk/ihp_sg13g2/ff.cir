@@ -1,0 +1,3 @@
+* ngspice corner ff — Open-PDK models/cornerMOSlv.lib mos_ff, MIM caps typical
+.lib 'cornerMOSlv.lib' mos_ff
+.lib 'cornerCAP.lib' cap_typ

@@ -1,0 +1,41 @@
+name = "ota_5t"
+description = "Self-contained Level-1 5T differential OTA (baseline sizing)"
+netlist = "dut/dut.cir"
+
+[testbenches]
+tb_ac_op = "tb/ac_op.cir"       # Portable SPICE: DC OP, AC, noise, DC transfer, offset bisection
+tb_psrr  = "tb/psrr.cir"        # Portable SPICE: supply AC injection
+tb_cmrr  = "tb/cmrr.cir"        # Portable SPICE: common-mode AC injection
+tb_tran  = "tb/tran_step.cir"   # Portable SPICE: unity-gain closed-loop step response
+tb_stb   = "tb/stb.scs"         # Spectre-native: closed-loop stability with iprobe
+
+[analyses]
+dcop    = "tb_ac_op"
+ac      = "tb_ac_op"
+noise   = "tb_ac_op"
+dc_xfer = "tb_ac_op"
+ac_psrr = "tb_psrr"
+ac_cm   = "tb_cmrr"
+tran    = "tb_tran"
+stb     = "tb_stb"
+
+[roles]
+input_p        = "inp"
+input_n        = "inn"
+output         = "out"
+supply         = "Vdd:p"
+vdd_node       = "vdd"
+feedback_probe = "iprobe0"
+
+[parameters]
+temperature = "27"
+vdd         = "1.8"
+vcm         = "0.9"
+ibias       = "20u"
+cload       = "2p"
+vos         = "0"
+vstep       = "0.2"
+tstop       = "400n"
+
+[settings]
+t_step = "50n"

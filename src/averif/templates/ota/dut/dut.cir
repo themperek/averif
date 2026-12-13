@@ -1,0 +1,76 @@
+* Level-1 teaching model. These cards are not a foundry PDK.
+* @RNL(type="header") {
+*   @VERSION("0.4");
+*   @USE-PACKAGE(name="rnl-std-all", version="0.4")
+* }
+.model nch nmos (level=1 vto=0.45 kp=120u lambda=0.04)
+.model pch pmos (level=1 vto=-0.45 kp=40u lambda=0.05)
+
+* Five-transistor OTA (M1-M5) with a diode bias device M6.
+* inp drives M1 on the mirror-diode side, so inp is the non-inverting input.
+.subckt ota inp inn out vdd vss ibias=10u
+Ibias vdd nbias ibias
+M6 nbias nbias vss vss nch W=8u L=2u
+M5 tail nbias vss vss nch W=8u L=2u
+M1 mirror inp tail vss nch W=8u L=2u
+M2 out inn tail vss nch W=8u L=2u
+M3 mirror mirror vdd vdd pch W=16u L=2u
+M4 out mirror vdd vdd pch W=16u L=2u
+* @RNL {
+*   &vdd @ADD-TO $SUPPLY_NET_SET;
+*   &vss @ADD-TO $GROUND_NET_SET;
+*   $SUPPLY_NET_SET @REMOVE-FROM $PORT_FILL_SET;
+*   $GROUND_NET_SET @REMOVE-FROM $PORT_FILL_SET;
+*
+*   #M3 @PLACE(-5, 13) => @ORIENT("MY");
+*   #M4 @PLACE(5, 13);
+*   #M1 @PLACE(-5, 5);
+*   #M2 @PLACE(5, 5) => @ORIENT("MY");
+*   #M5 @PLACE(0, -8);
+*   #Ibias @PLACE(-12, -3);
+*   #M6 @PLACE(-12, -8) => @ORIENT("MY");
+*
+*   %pvdd = $SUPPLY @ATTACH &vdd => @PLACE(0, 17);
+*   &vdd @WIRE {#M3:3 (-5, 17) %pvdd::pin (5, 17) #M4:3};
+*   $JUNCTION @ATTACH %pvdd::pin => @PLACE(0, 17);
+*   %pvddb = $SUPPLY @ATTACH &vdd => @PLACE(-12, 0);
+*   &vdd @WIRE {#Ibias:p %pvddb::pin};
+*
+*   %jm = (0, 13);
+*   %jmd = (-5, 9);
+*   &mirror @WIRE {#M3:2 %jm #M4:2};
+*   &mirror @WIRE {#M3:1 %jmd #M1:1};
+*   &mirror @WIRE {%jm (0, 9) %jmd};
+*   $JUNCTION @ATTACH %jm => @PLACE(0, 13);
+*   $JUNCTION @ATTACH %jmd => @PLACE(-5, 9);
+*
+*   %jout = (5, 9);
+*   %pout = $IO_PORT @ATTACH &out => @ORIENT("MY") => @PLACE(12, 9);
+*   &out @WIRE {#M4:1 %jout #M2:1};
+*   &out @WIRE {%jout %pout::pin};
+*   $JUNCTION @ATTACH %jout => @PLACE(5, 9);
+*
+*   %jtail = (0, -2);
+*   &tail @WIRE {#M1:3 (-5, -2) %jtail (5, -2) #M2:3};
+*   &tail @WIRE {%jtail #M5:1};
+*   $JUNCTION @ATTACH %jtail => @PLACE(0, -2);
+*
+*   %jnb = (-12, -5);
+*   %jnbg = (-6, -8);
+*   &nbias @WIRE {#Ibias:n %jnb #M6:1};
+*   &nbias @WIRE {#M6:2 %jnbg #M5:2};
+*   &nbias @WIRE {%jnb (-6, -5) %jnbg};
+*   $JUNCTION @ATTACH %jnb => @PLACE(-12, -5);
+*   $JUNCTION @ATTACH %jnbg => @PLACE(-6, -8);
+*
+*   %g6 = $GROUND @ATTACH &vss => @PLACE(-12, -12);
+*   %g5 = $GROUND @ATTACH &vss => @PLACE(0, -12);
+*   &vss @WIRE {#M6:3 %g6::pin};
+*   &vss @WIRE {#M5:3 %g5::pin};
+*
+*   %pinp = $IO_PORT @ATTACH &inp => @PLACE(-12, 5);
+*   %pinn = $IO_PORT @ATTACH &inn => @ORIENT("MY") => @PLACE(12, 5);
+*   &inp @WIRE {%pinp::pin #M1:2};
+*   &inn @WIRE {%pinn::pin #M2:2};
+* }
+.ends ota
