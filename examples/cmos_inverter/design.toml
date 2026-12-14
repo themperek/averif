@@ -1,0 +1,19 @@
+name = "cmos_inverter"
+description = "CMOS inverter (PMOS 24u/1u + NMOS 8u/1u) on generic Level-1 models"
+netlist = "dut/dut.cir"
+
+[testbenches]
+tb_tran = "tb/tran.cir"       # Portable SPICE: pulse input + 20 fF load
+
+[analyses]
+tran = "tb_tran"
+
+[roles]
+input  = "in"
+output = "out"
+
+[parameters]
+temperature = "27"
+vdd         = "1.8"
+cload       = "20f"
+tstop       = "1.6n"

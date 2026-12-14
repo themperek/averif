@@ -54,6 +54,16 @@ class SmokeCase:
 
 _CASES = [
     SmokeCase(
+        example="cmos_inverter",
+        design=None,
+        corner="tt",
+        needs_osdi=False,
+        checks=frozenset({"T1", "T2", "T3"}),
+        exact_checks=True,
+        pass_checks=frozenset({"T1", "T2", "T3"}),
+        bands={"T1": (30e-12, 100e-12), "T2": (30e-12, 100e-12), "T3": (20e-12, 100e-12)},
+    ),
+    SmokeCase(
         example="ota_full_flow",
         design="ota_5t",
         corner="tt",

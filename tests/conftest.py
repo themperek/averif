@@ -23,7 +23,13 @@ import pytest
 _REPO = Path(__file__).resolve().parents[1]
 _EXAMPLES = _REPO / "examples"
 
-EXAMPLE_NAMES = ("ota_full_flow", "ihp_ota_basic", "ihp_comparator_adv", "ihp_pixel_fe")
+EXAMPLE_NAMES = (
+    "cmos_inverter",
+    "ota_full_flow",
+    "ihp_ota_basic",
+    "ihp_comparator_adv",
+    "ihp_pixel_fe",
+)
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:

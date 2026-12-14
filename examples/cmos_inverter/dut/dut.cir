@@ -1,0 +1,57 @@
+* CMOS inverter: PMOS pull-up (12u/0.5u) + NMOS pull-down (4u/0.5u) + demo load CL.
+* Balanced rise/fall on the generic Level-1 models in ../models (kp_n/kp_p = 3,
+* so the PMOS is 3x wider; short L keeps gate area - hence the feedthrough
+* bump - small at the same W/L drive). CL lives inside the subckt (param
+* cload, passed by the testbench) so the RNL schematic shows the complete
+* inverter + load exactly as drawn in textbooks.
+* @RNL(type="header") {
+*   @VERSION("0.4");
+*   @USE-PACKAGE(name="rnl-std-all", version="0.4");
+*   @DEVICE(name="X*", model="nch_mos", terminals=["d", "g", "s", "b"]);
+*   @DEVICE(name="X*", model="pch_mos", terminals=["d", "g", "s", "b"])
+* }
+.subckt cmos_inverter in out vdd vss cload=20f
+Xmp out in vdd vdd pch_mos w=12u l=0.5u
+Xmn out in vss vss nch_mos w=4u l=0.5u
+CL out vss {cload}
+* @RNL {
+*   # @SELECT-INSTANCE(model="nch_mos", recursive=true) => @SET-SYMBOL(terminals=[[1, "d"], [2, "g"], [3, "s"]]) $NMOS;
+*   # @SELECT-INSTANCE(model="pch_mos", recursive=true) => @SET-SYMBOL(terminals=[[1, "d"], [2, "g"], [3, "s"]]) $PMOS;
+*   # @SELECT-INSTANCE(name="X*", recursive=true) => @TEXT("", key="model");
+*   # @SELECT-INSTANCE(name="C*") => @SET-SYMBOL(terminals=[[1, "p"], [2, "n"]]) $CAPACITOR;
+*   # @SELECT-INSTANCE(name="C*") => @TEXT("", key="value");
+*   &vdd @ADD-TO $SUPPLY_NET_SET;
+*   &vss @ADD-TO $GROUND_NET_SET;
+*   $SUPPLY_NET_SET @REMOVE-FROM $PORT_FILL_SET;
+*   $GROUND_NET_SET @REMOVE-FROM $PORT_FILL_SET;
+*
+*   #Xmp @PLACE(0, 5);
+*   #Xmn @PLACE(0, -5);
+*   #CL @PLACE(7, -3);
+*
+*   %pvdd = $SUPPLY @ATTACH &vdd => @PLACE(0, 11);
+*   &vdd @WIRE {#Xmp:s %pvdd::pin};
+*
+*   %jout = (0, 0);
+*   %pout = $IO_PORT @ATTACH &out => @ORIENT("MY") => @PLACE(11, 0);
+*   &out @WIRE {#Xmp:d %jout #Xmn:d};
+*   %jcl = (7, 0);
+*   &out @WIRE {%jout %jcl};
+*   &out @WIRE {%jcl %pout::pin};
+*   &out @WIRE {%jcl #CL:p};
+*   $JUNCTION @ATTACH %jcl => @PLACE(7, 0);
+*   $JUNCTION @ATTACH %jout => @PLACE(0, 0);
+*
+*   %jin = (-3, 0);
+*   %pin = $IO_PORT @ATTACH &in => @PLACE(-11, 0);
+*   &in @WIRE {#Xmp:g %jin #Xmn:g};
+*   &in @WIRE {%jin %pin::pin};
+*   $JUNCTION @ATTACH %jin => @PLACE(-3, 0);
+*
+*   %pgnd = $GROUND @ATTACH &vss => @PLACE(0, -11);
+*   %jgnd = (0, -11);
+*   &vss @WIRE {#Xmn:s %jgnd %pgnd::pin};
+*   &vss @WIRE {#CL:n (7, -11) %jgnd};
+*   $JUNCTION @ATTACH %jgnd => @PLACE(0, -11);
+* }
+.ends cmos_inverter

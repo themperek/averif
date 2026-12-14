@@ -1,0 +1,104 @@
+schema_version: 1
+invocation: 20261214-121453_cmos_inverter_run__ngspice_signoff
+created: '2026-12-14T12:14:55Z'
+project: cmos_inverter
+design:
+  name: cmos_inverter
+  design_hash: 172c10f0637f
+  parameters:
+    temperature: 27.0
+    vdd: 1.8
+    cload: 2.0000000000000003e-14
+    tstop: 1.6000000000000003e-09
+provenance:
+  engine: ngspice
+  git_commit: 5126f90
+  git_dirty: true
+  n_simulated: 3
+  wall_s: 1.591752
+  started_at: '2026-12-14T12:14:53.684206+00:00'
+  finished_at: '2026-12-14T12:14:55.275972+00:00'
+verdict: PASS
+counts:
+  total: 3
+  passed: 3
+  failed: 0
+  not_evaluated: 0
+  not_usable: 0
+  info: 0
+checks:
+- id: T1
+  text: Output rise time < 100 ps
+  measure: rise_time
+  simulator: ngspice
+  unit: s
+  informative: false
+  requires: []
+  n_points: 3
+  n_bad: 0
+  status: PASS
+  value: 6.923322780107692e-11
+  display_value: 69.23 ps
+  limit: < 100 ps
+  margin_pct: 30.8
+  worst_condition:
+    corner: ss
+  reason: ''
+- id: T2
+  text: Output fall time < 100 ps
+  measure: fall_time
+  simulator: ngspice
+  unit: s
+  informative: false
+  requires: []
+  n_points: 3
+  n_bad: 0
+  status: PASS
+  value: 6.673761319273252e-11
+  display_value: 66.74 ps
+  limit: < 100 ps
+  margin_pct: 33.3
+  worst_condition:
+    corner: ss
+  reason: ''
+- id: T3
+  text: Propagation delay (worst of rising/falling 50% edges) < 100 ps
+  measure: propagation_delay
+  simulator: ngspice
+  unit: s
+  informative: false
+  requires: []
+  n_points: 3
+  n_bad: 0
+  status: PASS
+  value: 5.382716460321885e-11
+  display_value: 53.83 ps
+  limit: < 100 ps
+  margin_pct: 46.2
+  worst_condition:
+    corner: ss
+  reason: ''
+figures:
+- kind: figure
+  check: T1
+  caption: 'Output rising edge zoomed: IN vs OUT across corners, per-corner 10%/90%
+    lines and rise times'
+  path: assets/T1_output_rising_edge_zoomed_in_vs_out_across_corners_per_corne.png
+- kind: figure
+  check: T2
+  caption: 'Output falling edge zoomed: IN vs OUT across corners, per-corner 90%/10%
+    lines and fall times'
+  path: assets/T2_output_falling_edge_zoomed_in_vs_out_across_corners_per_corn.png
+- kind: figure
+  check: T3
+  caption: Worst-case waveform (corner=ss)
+  path: assets/T3_waveform.png
+schematics:
+- &id001
+  kind: schematic
+  source: rnl
+  path: assets/schematic.svg
+  netlist: dut.cir
+  cell: cmos_inverter
+  caption: Schematic (dut.cir)
+schematic: *id001

@@ -1,0 +1,6 @@
+* Transient testbench: 100 ps input edges every 400 ps (slow enough that the
+* output shows no feedthrough ringing), CL = 20 fF passed into the DUT.
+* Output transitions land near 250 ps (falling) and 650 ps (rising).
+Vdd vdd 0 {vdd}
+Vin in 0 pwl(0 0 100p 0 200p {vdd} 500p {vdd} 600p 0 900p 0 1000p {vdd} 1300p {vdd} 1400p 0 {tstop} 0)
+Xinv in out vdd 0 cmos_inverter cload={cload}

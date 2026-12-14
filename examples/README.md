@@ -6,6 +6,13 @@ a level-1 MOS amplifier.
 
 The projects below are the runnable examples.
 
+- **`cmos_inverter/`** — Smallest useful demo: PMOS/NMOS inverter with a
+  20 fF load (CL drawn on the RNL schematic) on generic Level-1 models
+  (no PDK/OSDI). Three timing checks
+  (`rise_time` / `fall_time` / `propagation_delay` < 100 ps across tt/ss/ff)
+  in [`spec.py`](cmos_inverter/spec.py) / [`measures.py`](cmos_inverter/measures.py),
+  with separate zoomed rise/fall `@figure` plots.
+  This is the example featured in the root README.
 - **`ota_full_flow/`** — Self-contained Level-1 5T OTA full-flow reference
   (`ota_5t` + `ota_5t_wide`, **no PDK / no OSDI required**). Exercises every
   portable SPICE analysis (`.op`, `.ac`, `.noise`, `.dc`, `.tran`, PSRR, CMRR,

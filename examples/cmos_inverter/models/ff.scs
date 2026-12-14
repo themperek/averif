@@ -1,0 +1,14 @@
+// Generic Level-1 MOS models - fast corner (ff) for Spectre.
+simulator lang=spectre
+model nch mos1 type=n vto=0.40 kp=145u lambda=0.035 gamma=0.4 phi=0.7 tox=1e-7 cj=0.9e-4 cgdo=2e-11 cgso=2e-11 noisemod=3 kf=1e-25 af=1
+model pch mos1 type=p vto=-0.40 kp=48u lambda=0.045 gamma=0.4 phi=0.7 tox=1e-7 cj=0.9e-4 cgdo=2e-11 cgso=2e-11 noisemod=3 kf=1e-25 af=1
+
+subckt nch_mos (d g s b)
+    parameters w=4u l=2u
+    M1 (d g s b) nch w=w l=l
+ends nch_mos
+
+subckt pch_mos (d g s b)
+    parameters w=8u l=2u
+    M1 (d g s b) pch w=w l=l
+ends pch_mos

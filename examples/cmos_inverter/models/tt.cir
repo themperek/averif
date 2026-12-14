@@ -1,0 +1,15 @@
+* Generic Level-1 MOS models - typical corner (tt) for ngspice.
+* Teaching models (no foundry PDK or OSDI required), same cards as
+* examples/ota_full_flow/models but only the corners this demo sweeps.
+* Overlap caps cgdo/cgso are 10x smaller than the OTA cards so the 20 fF
+* demo load is not dominated by gate-drain feedthrough spikes.
+.model nch nmos (level=1 vto=0.45 kp=120u lambda=0.04 gamma=0.4 phi=0.7 tox=1e-7 cj=1e-4 cgdo=2e-11 cgso=2e-11 kf=1e-25 af=1)
+.model pch pmos (level=1 vto=-0.45 kp=40u lambda=0.05 gamma=0.4 phi=0.7 tox=1e-7 cj=1e-4 cgdo=2e-11 cgso=2e-11 kf=1e-25 af=1)
+
+.subckt nch_mos d g s b w=4u l=2u
+M1 d g s b nch w={w} l={l}
+.ends nch_mos
+
+.subckt pch_mos d g s b w=8u l=2u
+M1 d g s b pch w={w} l={l}
+.ends pch_mos
