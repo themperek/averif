@@ -4,8 +4,7 @@ This document is the single source of truth for `averif` contracts: layouts,
 APIs, store, CLI, adapters, and milestones. Designer day-to-day use lives in
 [`typical_workflow.md`](typical_workflow.md) and
 [`user_guide.md`](user_guide.md). Agent ops rules live in
-[`../AGENTS.md`](../AGENTS.md). Released behavior lives in
-[`../CHANGELOG.md`](../CHANGELOG.md).
+[`../AGENTS.md`](../AGENTS.md).
 
 It is written so an engineer or AI agent can extend the framework without
 replaying design discussions.
@@ -208,7 +207,6 @@ Layer boundaries:
 averif/
   pyproject.toml
   AGENTS.md
-  CHANGELOG.md
   CONTRIBUTING.md
   docs/
     architecture.md
@@ -1165,7 +1163,7 @@ invocations.
 
 ## 18. Milestones and acceptance criteria
 
-Each milestone ends with `pytest` passing and a note in `CHANGELOG.md`.
+Each milestone ends with `pytest` passing.
 
 - **M0. UX & Examples — done.** Bundled IHP SG13G2, `ihp_ota_basic`,
   `ihp_comparator_adv`.

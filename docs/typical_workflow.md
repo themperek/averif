@@ -289,6 +289,5 @@ Quirks worth knowing: sweep exit ≠ 0 when any grid point fails (use `;` instea
 
 - [`architecture.md`](architecture.md) — CLI (§13), tags (§7.1), milestones (§18)
 - [`user_guide.md`](user_guide.md) — install, init, run
-- [`../CHANGELOG.md`](../CHANGELOG.md) — released behavior
-- [`../examples/README.md`](../examples/README.md) — OTA, comparator, and pixel layouts
+- [`../examples/README.md`](../examples/README.md) — inverter, OTA, comparator, and pixel layouts
 - [`../AGENTS.md`](../AGENTS.md) — doc map + Spectre / ngspice ops

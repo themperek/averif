@@ -13,7 +13,6 @@ read [`README.md`](README.md), [`docs/user_guide.md`](docs/user_guide.md), and
 | How to change the framework | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
 | Example layouts | [`examples/README.md`](examples/README.md) |
 | PDK corners / OSDI | [`examples/pdk/ihp_sg13g2/README.md`](examples/pdk/ihp_sg13g2/README.md) |
-| Released behavior | [`CHANGELOG.md`](CHANGELOG.md) |
 | Deferred viewer & roadmap | [`docs/roadmap.md`](docs/roadmap.md) |
 
 Do **not** invent process from chat history; prefer the docs above.
@@ -22,8 +21,8 @@ Do **not** invent process from chat history; prefer the docs above.
 
 Before `git commit`, check the branch with `git branch --show-current`. On `main` or `master`, stop and ask. Commit there only after an explicit yes for that branch. Publishing files, keeping a reference in the repo, or saving work is not permission to commit on `main`. Other branches: commit only when the user asks for a commit.
 
-Current example results are in [`CHANGELOG.md`](CHANGELOG.md) and
-[`examples/README.md`](examples/README.md). Tests: `./venv/bin/python -m nox` (unit + ngspice +
+Current example results are in [`examples/README.md`](examples/README.md)
+(and each example's published `reports/` scorecard). Tests: `./venv/bin/python -m nox` (unit + ngspice +
 examples on ngspice; Spectre only via `nox -s spectre`/`all` — see
 [`CONTRIBUTING.md`](CONTRIBUTING.md)).
 
