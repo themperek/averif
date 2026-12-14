@@ -30,54 +30,82 @@ All this becomes even more useful with AI. An agent can navigate the design,
 read the requirements and modify the circuit. The specification and measurement
 code still need to be reviewed. The results come from SPICE and Python.
 
-## How it works
+## Example: CMOS inverter
 
-- Define requirements in `spec.py`, with limits, corners, parameter sweeps
-  and Monte Carlo conditions.
-- Use the built-in Python measurements or write your own in `measures.py`.
-- Write testbenches in native simulator syntax (currently ngspice and
-  Spectre are supported).
-- Run the verification and get a report with measured values, margins,
-  worst-case conditions and annotated waveforms.
+A CMOS inverter with a 20 fF load, a 1.8 V supply and generic MOS models
+(no PDK needed). Let's check its rise time, fall time and propagation delay.
 
-You can reuse saved waveforms to evaluate modified measurements without
-running the simulations again (`averif check --from`).
+<img src="examples/cmos_inverter/reports/ngspice_signoff/assets/schematic.svg" alt="CMOS inverter with load capacitor" width="260">
 
-## Example: OTA
-
-<img src="examples/ota_full_flow/reports/ngspice_signoff/assets/schematic.svg" alt="Five-transistor OTA schematic" width="300">
-
-If you need a schematic, you can ask an AI agent to generate one from the
-netlist. For example using [RNL (Rich Netlist)](https://github.com/rich-netlist/rnl).
-
-A requirement from the [OTA example](examples/ota_full_flow/README.md):
+A requirement in [`spec.py`](examples/cmos_inverter/spec.py):
 
 ```python
-P1 = spec.check(
-    id="P1",
-    text="Quiescent supply current within [25 uA, 60 uA] across corners",
-    measure=lib.quiescent_current,
-    args={"supply": "role:supply"},
-    limit=in_range("25 uA", "60 uA"),
+from averif import Spec, lt
+from measures import rise_time
+
+spec = Spec("CMOS inverter")
+
+T1 = spec.check(
+    id="T1",
+    text="Output rise time < 100 ps",
+    measure=rise_time,
+    limit=lt("100 ps"),
     corners=["tt", "ss", "ff"],
-    tags=["smoke", "opt", "signoff"],
+    tags=["smoke"],
 )
 ```
 
-A few results from the generated report:
+The measurement in [`measures.py`](examples/cmos_inverter/measures.py)
+(slightly shortened):
 
-| Check | Worst value | Limit | Status |
+```python
+from averif import Context, invalid, measure
+
+@measure(unit="s")
+def rise_time(ctx: Context) -> float:
+    vdd = ctx.param("vdd")
+    run = ctx.sim("tran", save=["role:input", "role:output"])
+    out = run.wave("role:output")
+    t10 = out.crossing(0.1 * vdd, edge="rising")
+    t90 = out.crossing(0.9 * vdd, edge="rising", after=t10)
+    if t10 is None or t90 is None:
+        return invalid("Missing output transition")
+    run.mark_span(t10, t90, label="Rise time", on="role:output")
+    return t90 - t10
+```
+
+The [unit tests](examples/cmos_inverter/tests/test_cmos_inverter_measures.py) check the
+measurements on synthetic waveforms, including a signal with no transition.
+They run without a simulator.
+
+Running `averif run` produces a [verification report](examples/cmos_inverter/reports/ngspice_signoff/scorecard.md).
+Here are the worst results across the three corners:
+
+| Check | Worst (ss) | Limit | Status |
 | --- | ---: | ---: | --- |
-| Supply current | 39.42 uA | 25 to 60 uA | PASS |
-| DC gain | 42.36 dB | > 35 dB | PASS |
-| Settling time | 74.37 ns | < 200 ns | PASS |
+| Rise time | 69.23 ps | < 100 ps | PASS |
+| Fall time | 66.74 ps | < 100 ps | PASS |
+| Propagation delay (worst edge) | 53.83 ps | < 100 ps | PASS |
 
-<img src="examples/ota_full_flow/reports/ngspice_signoff/assets/TS1_waveform.png" alt="OTA worst-case settling time" width="400">
+<img src="examples/cmos_inverter/reports/ngspice_signoff/assets/T1_output_rising_edge_zoomed_in_vs_out_across_corners_per_corne.png" alt="Output rise time across tt, ss and ff corners" width="650">
 
-[Full verification report](examples/ota_full_flow/reports/ngspice_signoff/scorecard.md)
-with schematic, plots, corner sweeps and Monte Carlo results. The example
-uses simple MOS models and does not require a PDK. The report also shows a
-phase margin check that could not be evaluated by the selected simulator.
+The plot is generated with a custom Python figure in the measurement file.
+The schematic comes from [RNL (Rich Netlist)](https://github.com/rich-netlist/rnl)
+annotations in the SPICE netlist.
+
+The [full inverter example](examples/cmos_inverter/README.md) includes the
+netlist, testbench and all three measurements.
+
+## How it works
+
+Requirements in `spec.py` select the measurements, limits and simulation
+conditions (corners, parameter sweeps and Monte Carlo). Testbenches use native
+SPICE syntax or simulator-specific syntax where needed. Both ngspice and
+Spectre are supported.
+
+The report includes specification margins and the worst-case conditions.
+You can also reuse saved waveforms to evaluate modified measurements without
+running the simulations again (`averif check --from`).
 
 ## Getting started
 
@@ -93,20 +121,29 @@ cd hello
 averif run
 ```
 
-This runs a simple RC filter verification. For something more interesting,
-see the [examples](examples/README.md), which include an OTA, a StrongARM
-comparator and a pixel detector front-end using the IHP SG13G2 open PDK.
+This runs a simple RC filter verification. To run the inverter instead,
+from the repository root:
+
+```bash
+cd examples/cmos_inverter
+averif run --sim ngspice
+```
+
+For more involved circuits, see the [full OTA example](examples/ota_full_flow/README.md)
+with corner sweeps and Monte Carlo, or the [other examples](examples/README.md),
+including a StrongARM comparator and a pixel detector front-end using the
+IHP SG13G2 open PDK.
 
 There is also an [Agent Skill](skills/averif/SKILL.md) for AI coding
 assistants. Install it with `averif skill install --target agents`.
 
-- [Getting started guide](docs/getting_started.md)
-- [User guide](docs/user_guide.md)
-- [Design workflow](docs/typical_workflow.md)
-- [Writing measurements](docs/measures.md)
-- [Architecture](docs/architecture.md)
+[Getting started guide](docs/getting_started.md) |
+[User guide](docs/user_guide.md) |
+[Design workflow](docs/typical_workflow.md) |
+[Writing measurements](docs/measures.md) |
+[Architecture](docs/architecture.md)
 
-> This is still an early project. I would be interested in feedback from other
+This is still an early project. I would be interested in feedback from other
 analog and mixed-signal IC designers.
 
 ## License
