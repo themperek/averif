@@ -15,7 +15,8 @@ wanted to try a similar approach for analog IC design.
 
 If I write a function to measure the settling time, I want to have unit tests
 for it. If I change the circuit, I want to run the same verification again and
-see what improved and what got worse.
+see what improved and what got worse. I also want some consistency between projects. 
+Once a measurement function is written and tested, I want to reuse it. 
 
 For a larger ASIC, I would like to have the specifications, interfaces,
 parameters and verification code of all blocks accessible as text, under
@@ -29,6 +30,7 @@ numerical and symbolic calculations.
 All this becomes even more useful with AI. An agent can navigate the design,
 read the requirements and modify the circuit. The specification and measurement
 code still need to be reviewed. The results come from SPICE and Python.
+
 
 ## Example: CMOS inverter
 
@@ -137,14 +139,13 @@ IHP SG13G2 open PDK.
 There is also an [Agent Skill](skills/averif/SKILL.md) for AI coding
 assistants. Install it with `averif skill install --target agents`.
 
-[Getting started guide](docs/getting_started.md) |
-[User guide](docs/user_guide.md) |
-[Design workflow](docs/typical_workflow.md) |
-[Writing measurements](docs/measures.md) |
-[Architecture](docs/architecture.md)
+- [Getting started guide](docs/getting_started.md)
+- [User guide](docs/user_guide.md)
+- [Design workflow](docs/typical_workflow.md)
+- [Writing measurements](docs/measures.md)
+- [Architecture](docs/architecture.md)
 
-This is still an early project. I would be interested in feedback from other
-analog and mixed-signal IC designers.
+> This is still an early project. I would be interested in feedback from other analog and mixed-signal IC designers.
 
 ## License
 
