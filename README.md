@@ -1,180 +1,120 @@
 # averif
 
-**Analog verification built for human and human-supervised, AI-accelerated design.**
+**Analog verification as code.**
 
-Requirements and measurements live in small, reviewable Python (`spec.py`,
-`measures.py`), testbenches stay native SPICE or Spectre, and every run
-produces an auditable deterministic scorecard (`PASS`, `FAIL`, or `NOT_EVALUATED`).
+`averif` is a Python framework for turning analog IC specifications into
+executable tests using SPICE simulations. The specifications, measurement code
+and testbenches can live in version control alongside the circuit design and be reviewed
+and tested like any other software.
 
-## Verification is software — for analog too
+## Why?
 
-The motto behind [Cocotb](https://github.com/cocotb/cocotb) was
-*verification is software*: digital verification took the best practices of
-software — Python, `pytest`, continuous integration, code review in Git —
-and verification became something you write, test, and review like any other
-program.
+I have been involved in [cocotb](https://github.com/cocotb/cocotb) since its
+early days, when the motto was *verification is software*. For a long time I
+wanted to try a similar approach for analog IC design.
 
-For a long time, I have thought traditional analog and mixed-signal
-verification tools are simply not up to the task — and that they should have
-been built on software principles all along: text, Git, tests, review. AI
-assistance makes this even more critical. 
+If I write a function to measure the settling time, I want to have unit tests
+for it. If I change the circuit, I want to run the same verification again and
+see what improved and what got worse.
 
-`averif` applies that idea to analog. The requirement is a program
-(`spec.py`), the proof procedure is a program (`measures.py`), the
-testbench stays native SPICE/Spectre, and every run leaves evidence a
-third person can audit. We optimize for:
+For a larger ASIC, I would like to have the specifications, interfaces,
+parameters and verification code of all blocks accessible as text, under
+version control. It should be easy to understand the design from the top
+level, review changes and go back in history.
 
-- **Fast decisions.** `plan` catches bad parameters, units, and roles in
-  seconds, before a license is burned. Content-hash caching and
-  `check --from` (re-measure saved waveforms, zero simulations) keep the
-  answer close to the edit.
-- **Fat iterations.** Each `smoke → opt → signoff` iteration is rich, not
-  just a screenshot: plan, events, timing, waveforms with marks on the
-  measured features, and a scorecard with hashes and git provenance.
-  Iteration is cheap, so do many of them — and keep the evidence.
-- **Consistent, honest verdicts.** The same check keeps the same limit
-  whatever profile selects it; runs are deterministic are  never a silent pass, 
-  and no AI in exaction loop. An AI may draft a spec or propose a sizing change, but
-  the simulator and the measure decide.
-- **Easy to review — by humans and by LLMs.** Python is one of the easiest
-  languages to read for both. A requirement is one `spec.check` call; a
-  measure is one short, linear, top-to-bottom function with its equation in
-  the docstring. That fits in a Git diff a designer can review in minutes,
-  and in a context window an AI assistant can reason about — no GUI state,
-  no screenshots, no limits buried in a spreadsheet.
+Using Python also gives us access to existing software tools for unit testing,
+CI and debugging, as well as libraries like NumPy, SciPy and SymPy for
+numerical and symbolic calculations.
 
-If verification is software, it gets what software gets: tests, refactoring,
-review, and CI.
+All this becomes even more useful with AI. An agent can navigate the design,
+read the requirements and modify the circuit. The specification and measurement
+code still need to be reviewed. The results come from SPICE and Python.
 
-### Why `averif`?
+## How it works
 
-- **Auditable by humans and AI:** Specs and linear measurement functions live
-  in typed Python with equations, waveform marks, and synthetic
-  unit tests — easy for a designer to verify once and trust.
-- **Deterministic oracle for sizing & architecture loops:** Once the spec is
-  trusted, AI agents or optimization scripts can safely sweep parameters, test
-  topology variants (`smoke` → `opt` → `compare` → `signoff`), and read
-  `scorecard.yaml` under human supervision.
-- **Native SPICE & Spectre, cached and honest:** Write portable `.cir` benches
-  once for both `ngspice` and `spectre` (plus Spectre-native `.scs` such as
-  `stb`/`iprobe` when needed). Content-hash caching reuses unchanged sims,
-  `check --from` re-evaluates measures with zero sims, and missing or broken
-  results are always `NOT_EVALUATED` - never a silent pass.
+- Define requirements in `spec.py`, with limits, corners, parameter sweeps
+  and Monte Carlo conditions.
+- Use the built-in Python measurements or write your own in `measures.py`.
+- Write testbenches in native simulator syntax (currently ngspice and
+  Spectre are supported).
+- Run the verification and get a report with measured values, margins,
+  worst-case conditions and annotated waveforms.
 
-See [`docs/architecture.md`](docs/architecture.md) for the full design
-principles and contracts, or jump straight into the self-contained
-[`examples/ota_full_flow`](examples/ota_full_flow/README.md) tutorial and its
-exported [sample scorecard](examples/ota_full_flow/reports/ngspice_signoff/scorecard.md).
+You can reuse saved waveforms to evaluate modified measurements without
+running the simulations again (`averif check --from`).
 
-A requirement is one `spec.check` call. This is the whole `spec.py` of the
-hello-world project:
+## Example: OTA
+
+<img src="examples/ota_full_flow/reports/ngspice_signoff/assets/schematic.svg" alt="Five-transistor OTA schematic" width="300">
+
+If you need a schematic, you can ask an AI agent to generate one from the
+netlist. For example using [RNL (Rich Netlist)](https://github.com/rich-netlist/rnl).
+
+A requirement from the [OTA example](examples/ota_full_flow/README.md):
 
 ```python
-from averif import Spec, in_range, lib
-
-spec = Spec("RC low-pass filter")
-
-B1 = spec.check(
-    id="B1",
-    text="-3 dB bandwidth is 1 kHz +/- 10 %",
-    measure=lib.bandwidth_3db,
-    args={"out": "role:output"},
-    limit=in_range("900 Hz", "1.1 kHz"),
-    tags=["smoke"],
+P1 = spec.check(
+    id="P1",
+    text="Quiescent supply current within [25 uA, 60 uA] across corners",
+    measure=lib.quiescent_current,
+    args={"supply": "role:supply"},
+    limit=in_range("25 uA", "60 uA"),
+    corners=["tt", "ss", "ff"],
+    tags=["smoke", "opt", "signoff"],
 )
 ```
 
-`averif run` simulates it and writes a scorecard. The overview is a markdown table; this is the hello-world row:
+A few results from the generated report:
 
-**Scorecard: rc — PASS**
+| Check | Worst value | Limit | Status |
+| --- | ---: | ---: | --- |
+| Supply current | 39.42 uA | 25 to 60 uA | PASS |
+| DC gain | 42.36 dB | > 35 dB | PASS |
+| Settling time | 74.37 ns | < 200 ns | PASS |
 
-<table>
-  <thead>
-    <tr style="background-color:#f4f6f8">
-      <th align="left">Status</th>
-      <th align="left">ID</th>
-      <th align="left">Requirement</th>
-      <th align="left">Simulator</th>
-      <th align="right">Worst</th>
-      <th align="left">Limit</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr style="background-color:#e7f6ec">
-      <td><strong>PASS</strong></td>
-      <td><strong>B1</strong></td>
-      <td>-3 dB bandwidth is 1 kHz +/- 10 %</td>
-      <td><code>ngspice</code></td>
-      <td align="right"><strong>1.00 kHz</strong></td>
-      <td><code>in [900 Hz, 1.1 kHz]</code></td>
-    </tr>
-  </tbody>
-</table>
+<img src="examples/ota_full_flow/reports/ngspice_signoff/assets/TS1_waveform.png" alt="OTA worst-case settling time" width="400">
 
-## Install
+[Full verification report](examples/ota_full_flow/reports/ngspice_signoff/scorecard.md)
+with schematic, plots, corner sweeps and Monte Carlo results. The example
+uses simple MOS models and does not require a PDK. The report also shows a
+phase margin check that could not be evaluated by the selected simulator.
 
-From a checkout, with ngspice 42 or newer on `PATH`:
+## Getting started
+
+With Python 3.11+ and ngspice 42+ on your `PATH`:
 
 ```bash
+git clone https://github.com/themperek/averif.git
+cd averif
 python -m pip install -e .
 averif doctor
 averif init hello
-cd hello && averif run
+cd hello
+averif run
 ```
 
-`hello` is an RC low-pass. It uses ngspice's built-in resistor and capacitor.
+This runs a simple RC filter verification. For something more interesting,
+see the [examples](examples/README.md), which include an OTA, a StrongARM
+comparator and a pixel detector front-end using the IHP SG13G2 open PDK.
 
-`averif init amp --template ota` is a five-transistor OTA with level-1 MOS
-cards in the netlist. It is a teaching circuit, not a foundry design.
+There is also an [Agent Skill](skills/averif/SKILL.md) for AI coding
+assistants. Install it with `averif skill install --target agents`.
 
-### AI coding assistants (Agent Skill & live CLI reference)
+- [Getting started guide](docs/getting_started.md)
+- [User guide](docs/user_guide.md)
+- [Design workflow](docs/typical_workflow.md)
+- [Writing measurements](docs/measures.md)
+- [Architecture](docs/architecture.md)
 
-`averif` ships a packaged Agent Skill (`SKILL.md` + auto-generated `references/`)
-and live CLI introspection inside the Python package so LLMs can set up and
-verify netlists even when `averif` is installed from PyPI:
-
-```bash
-averif guide                                   # bundled guide (topics: overview, cli, project, api, lib, all)
-averif list lib                                # live signatures & docs of built-in averif.lib measures
-averif skill install --target agents           # install into .agents/skills/averif (targets: agents, claude, codex, cursor; or --dest PATH)
-```
-
-## Next
-
-| | |
-| :--- | :--- |
-| First hour tutorial (RC → 5T OTA → OP, stability, corners) | [`docs/getting_started.md`](docs/getting_started.md) |
-| Day-to-day use | [`docs/user_guide.md`](docs/user_guide.md) |
-| Typical design loop (smoke → sweep → signoff) | [`docs/typical_workflow.md`](docs/typical_workflow.md) |
-| Writing a measure | [`docs/measures.md`](docs/measures.md) |
-| Full-flow OTA tutorial (zero PDK, ngspice + Spectre) | [`examples/ota_full_flow/README.md`](examples/ota_full_flow/README.md) |
-| Architecture, file schemas & contracts | [`docs/architecture.md`](docs/architecture.md) |
-| AI Agent Skill (`SKILL.md`) | [`skills/averif/SKILL.md`](skills/averif/SKILL.md) |
-| All examples (incl. IHP SG13G2) | [`examples/README.md`](examples/README.md) |
-
-The IHP examples need compiled PSP OSDI models (`openvaf-r`) for ngspice.
-[iic-osic-tools](https://github.com/iic-jku/iic-osic-tools) is a public image
-that includes that compiler. `averif doctor` prints the compile commands.
-
-
-`--sim fake` is an analytic stand-in for the bundled OTA and comparator only.
-A fake scorecard says `PASS (fake engine, synthetic data)`. It is not a
-circuit result. Other projects must use ngspice or Spectre.
-
-## Run all tests
-
-```bash
-./venv/bin/python -m pip install -e ".[dev]"   # pytest + nox into ./venv
-./venv/bin/python -m nox                        # everything except Spectre (ngspice default)
-./venv/bin/python -m nox -s all                 # everything incl. Spectre (opt-in, needs a license)
-```
+> This is still an early project. I would be interested in feedback from other
+analog and mixed-signal IC designers.
 
 ## License
 
 `averif` is licensed under the [Apache License, Version 2.0](LICENSE)
 (`Copyright 2026 Tomasz Hemperek`, see the appendix in `LICENSE`).
 
-Two bundled components keep their own licenses:
+Bundled components keep their own licenses:
 
 - the IHP SG13G2 Open-PDK subset in `examples/pdk/ihp_sg13g2/` is also
   Apache-2.0 (© IHP PDK Authors, upstream
@@ -187,7 +127,4 @@ Two bundled components keep their own licenses:
 - the OSDI build script `verilog-a/openvaf-compile-va.sh` is © 2023-2026
   the ngspice team under the BSD-3-Clause ("New BSD") license; its header
   is retained in the file.
-
-Python dependencies (declared in `pyproject.toml`) and the simulators
-(ngspice, Spectre) are external and keep their own licenses.
 
