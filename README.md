@@ -1,11 +1,16 @@
 # averif
 
+[![PyPI](https://img.shields.io/pypi/v/averif.svg)](https://pypi.org/project/averif/)
+
+
 **Analog verification as code.**
 
 `averif` is a Python framework for turning analog IC specifications into
 executable tests using SPICE simulations. The specifications, measurement code
 and testbenches can live in version control alongside the circuit design and be reviewed
 and tested like any other software.
+
+Install with `pip install averif`.
 
 ## Why?
 
@@ -15,8 +20,8 @@ wanted to try a similar approach for analog IC design.
 
 If I write a function to measure the settling time, I want to have unit tests
 for it. If I change the circuit, I want to run the same verification again and
-see what improved and what got worse. I also want some consistency between projects. 
-Once a measurement function is written and tested, I want to reuse it. 
+see what improved and what got worse. I also want some consistency between projects.
+Once a measurement function is written and tested, I want to reuse it.
 
 For a larger ASIC, I would like to have the specifications, interfaces,
 parameters and verification code of all blocks accessible as text, under
@@ -31,15 +36,14 @@ All this becomes even more useful with AI. An agent can navigate the design,
 read the requirements and modify the circuit. The specification and measurement
 code still need to be reviewed. The results come from SPICE and Python.
 
-
 ## Example: CMOS inverter
 
 A CMOS inverter with a 20 fF load, a 1.8 V supply and generic MOS models
 (no PDK needed). Let's check its rise time, fall time and propagation delay.
 
-<img src="examples/cmos_inverter/reports/ngspice_signoff/assets/schematic.svg" alt="CMOS inverter with load capacitor" width="260">
+<img src="https://raw.githubusercontent.com/themperek/averif/main/examples/cmos_inverter/reports/ngspice_signoff/assets/schematic.svg" alt="CMOS inverter with load capacitor" width="260">
 
-A requirement in [`spec.py`](examples/cmos_inverter/spec.py):
+A requirement in [`spec.py`](https://github.com/themperek/averif/blob/main/examples/cmos_inverter/spec.py):
 
 ```python
 from averif import Spec, lt
@@ -57,7 +61,7 @@ T1 = spec.check(
 )
 ```
 
-The measurement in [`measures.py`](examples/cmos_inverter/measures.py)
+The measurement in [`measures.py`](https://github.com/themperek/averif/blob/main/examples/cmos_inverter/measures.py)
 (slightly shortened):
 
 ```python
@@ -76,11 +80,11 @@ def rise_time(ctx: Context) -> float:
     return t90 - t10
 ```
 
-The [unit tests](examples/cmos_inverter/tests/test_cmos_inverter_measures.py) check the
+The [unit tests](https://github.com/themperek/averif/blob/main/examples/cmos_inverter/tests/test_cmos_inverter_measures.py) check the
 measurements on synthetic waveforms, including a signal with no transition.
 They run without a simulator.
 
-Running `averif run` produces a [verification report](examples/cmos_inverter/reports/ngspice_signoff/scorecard.md).
+Running `averif run` produces a [verification report](https://github.com/themperek/averif/blob/main/examples/cmos_inverter/reports/ngspice_signoff/scorecard.md).
 Here are the worst results across the three corners:
 
 | Check | Worst (ss) | Limit | Status |
@@ -89,13 +93,13 @@ Here are the worst results across the three corners:
 | Fall time | 66.74 ps | < 100 ps | PASS |
 | Propagation delay (worst edge) | 53.83 ps | < 100 ps | PASS |
 
-<img src="examples/cmos_inverter/reports/ngspice_signoff/assets/T1_output_rising_edge_zoomed_in_vs_out_across_corners_per_corne.png" alt="Output rise time across tt, ss and ff corners" width="650">
+<img src="https://raw.githubusercontent.com/themperek/averif/main/examples/cmos_inverter/reports/ngspice_signoff/assets/T1_output_rising_edge_zoomed_in_vs_out_across_corners_per_corne.png" alt="Output rise time across tt, ss and ff corners" width="650">
 
 The plot is generated with a custom Python figure in the measurement file.
 The schematic comes from [RNL (Rich Netlist)](https://github.com/rich-netlist/rnl)
 annotations in the SPICE netlist.
 
-The [full inverter example](examples/cmos_inverter/README.md) includes the
+The [full inverter example](https://github.com/themperek/averif/blob/main/examples/cmos_inverter/README.md) includes the
 netlist, testbench and all three measurements.
 
 ## How it works
@@ -111,45 +115,49 @@ running the simulations again (`averif check --from`).
 
 ## Getting started
 
-With Python 3.11+ and ngspice 42+ on your `PATH`:
+Install from [PyPI](https://pypi.org/project/averif/) using Python 3.11+
+(preferably in a virtual environment). Install ngspice 42+ separately and
+make sure it is on your `PATH`.
 
 ```bash
-git clone https://github.com/themperek/averif.git
-cd averif
-python -m pip install -e .
+python -m pip install averif
 averif doctor
 averif init hello
 cd hello
 averif run
 ```
 
-This runs a simple RC filter verification. To run the inverter instead,
-from the repository root:
+This runs a simple RC filter verification without a repository checkout.
+To run the inverter example, clone the repository:
 
 ```bash
-cd examples/cmos_inverter
+git clone https://github.com/themperek/averif.git
+cd averif/examples/cmos_inverter
 averif run --sim ngspice
 ```
 
-For more involved circuits, see the [full OTA example](examples/ota_full_flow/README.md)
-with corner sweeps and Monte Carlo, or the [other examples](examples/README.md),
+For development or to use the latest source instead of the PyPI release,
+run `python -m pip install -e .` from the repository root.
+
+For more involved circuits, see the [full OTA example](https://github.com/themperek/averif/blob/main/examples/ota_full_flow/README.md)
+with corner sweeps and Monte Carlo, or the [other examples](https://github.com/themperek/averif/blob/main/examples/README.md),
 including a StrongARM comparator and a pixel detector front-end using the
 IHP SG13G2 open PDK.
 
-There is also an [Agent Skill](skills/averif/SKILL.md) for AI coding
+There is also an [Agent Skill](https://github.com/themperek/averif/blob/main/skills/averif/SKILL.md) for AI coding
 assistants. Install it with `averif skill install --target agents`.
 
-- [Getting started guide](docs/getting_started.md)
-- [User guide](docs/user_guide.md)
-- [Design workflow](docs/typical_workflow.md)
-- [Writing measurements](docs/measures.md)
-- [Architecture](docs/architecture.md)
+- [Getting started guide](https://github.com/themperek/averif/blob/main/docs/getting_started.md)
+- [User guide](https://github.com/themperek/averif/blob/main/docs/user_guide.md)
+- [Design workflow](https://github.com/themperek/averif/blob/main/docs/typical_workflow.md)
+- [Writing measurements](https://github.com/themperek/averif/blob/main/docs/measures.md)
+- [Architecture](https://github.com/themperek/averif/blob/main/docs/architecture.md)
 
 > This is still an early project. I would be interested in feedback from other analog and mixed-signal IC designers.
 
 ## License
 
-`averif` is licensed under the [Apache License, Version 2.0](LICENSE)
+`averif` is licensed under the [Apache License, Version 2.0](https://github.com/themperek/averif/blob/main/LICENSE)
 (`Copyright 2026 Tomasz Hemperek`, see the appendix in `LICENSE`).
 
 Bundled components keep their own licenses:
@@ -165,4 +173,3 @@ Bundled components keep their own licenses:
 - the OSDI build script `verilog-a/openvaf-compile-va.sh` is © 2023-2026
   the ngspice team under the BSD-3-Clause ("New BSD") license; its header
   is retained in the file.
-

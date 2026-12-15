@@ -12,7 +12,7 @@ averif doctor
 ```
 
 You need `ngspice: OK` (version 42+) and `matplotlib: OK`. Matplotlib is
-installed with averif (`pip install -e .`). Warnings about `spectre`, `rnl`,
+installed with averif (`pip install averif`). Warnings about `spectre`, `rnl`,
 or `osdi` are optional until you use Spectre, `@RNL` schematics, or the IHP
 SG13G2 examples.
 
