@@ -10,6 +10,14 @@ from typing import Any
 import pandas as pd
 
 
+def matches_condition(row: dict[str, Any], condition: dict[str, Any]) -> bool:
+    """Match the exact scorecard condition, ignoring sample IDs and absent axes."""
+    return condition == {
+        key[5:]: value for key, value in row.items()
+        if key.startswith("cond.") and key != "cond.mc" and not pd.isna(value)
+    }
+
+
 def unpack_sims(value: Any) -> list[str]:
     """Normalize a ``results.parquet`` ``sims`` cell (list/ndarray/JSON string) to hashes."""
     if value is None or (isinstance(value, float) and math.isnan(value)):

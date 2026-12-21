@@ -735,6 +735,7 @@ def cmd_report(args: argparse.Namespace) -> int:
     artifacts = render_figures(
         invocation,
         checks=plan.checks,
+        summarized=document.get("checks"),
         results_path=invocation / "results.parquet",
         store_path=loaded.config.store_path,
         engine_name=scorecard_engine(document),

@@ -16,7 +16,7 @@ from averif.executor.events import iter_events
 from averif.reasons import short_reason
 from averif.report import load_scorecard
 from averif.store.runs import RunStore, infer_store_root
-from averif.store.table import unpack_sims
+from averif.store.table import matches_condition, unpack_sims
 from averif.store.wave_links import check_dir_name
 from averif.units import format_compact
 
@@ -63,11 +63,14 @@ def explain_check(
 
     lines = [header]
     if not bad:
+        if status == "NOT_EVALUATED" and card and card.get("reason"):
+            lines.append(str(card["reason"]))
+            return "\n".join(lines)
         limit = str((card or {}).get("limit") or "")
         if limit:
             lines.append(f"limit  {limit}")
         focus = _focus_row(rows, card)
-        if focus is not None:
+        if focus is not None and not (card or {}).get("stats"):
             lines.append("worst  " + (_condition_label(focus) or _format_axes((card or {}).get("worst_condition") or {})))
         else:
             worst = (card or {}).get("worst_condition") or {}
@@ -77,7 +80,8 @@ def explain_check(
         if blocked:
             lines.append("requires  " + ", ".join(blocked))
         if rows or (invocation / "results.parquet").is_file():
-            lines.append(f"all {n_points} conditions evaluated")
+            unit = "samples" if (card or {}).get("stats") else "conditions"
+            lines.append(f"all {n_points} {unit} evaluated")
         else:
             lines.append("no results.parquet")
         if focus is not None:
@@ -163,6 +167,8 @@ def _format_axes(axes: dict[str, Any]) -> str:
 def _focus_row(rows: list[dict[str, Any]], card: dict[str, Any] | None) -> dict[str, Any] | None:
     """The condition behind the reported value, so a passing check still has a log."""
     ok = [row for row in rows if str(row.get("status") or "") == "ok" and not _missing(row.get("value"))]
+    if card and card.get("stats"):
+        return next((row for row in ok if matches_condition(row, card["worst_condition"])), None)
     if not ok:
         return None
     target = (card or {}).get("value")

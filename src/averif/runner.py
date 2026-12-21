@@ -326,6 +326,7 @@ class Engine:
         artifacts = render_figures(
             self.directory,
             checks=self.plan.checks,
+            summarized=summarized,
             results_path=self.directory / "results.parquet",
             store_path=self.store.root,
             engine_name=self.engine_name,

@@ -48,7 +48,6 @@ ngspice and Spectre:
    - **Front-door polish (`README.md` & `averif doctor`):** open `README.md` on the human first hour (`docs/getting_started.md`, `averif init hello`) and put the AI-agent pitch after that. Split `averif doctor` into **Required** (`ngspice`, `matplotlib`) vs **Optional** (`rnl`, `spectre`, `osdi`) with platform install hints for `ngspice` (macOS/Ubuntu/WSL).
 4. **Monte Carlo signoff completeness:**
    - Add `stat="mean-3std"` (needed for lower-bounded specs like minimum gain or phase margin), `cpk` computation (field already declared on `MonteCarlo`), quantile/yield stats (`p01`/`p99`), and honor arbitrary `ci` confidence levels (currently hardcoded to 95%).
-   - Group MC statistics per PVT condition when `mc=` is combined with `corners`/`over` instead of pooling distinct temperatures into one distribution.
    - Implement `mc_runs=chunk` batch execution for non-bisection MC measures, and add ngspice support for `variations="process"` / `"all"` (currently `"mismatch"` only).
 5. **Multi-corner CLI, PVT presets, and post-layout (PEX) flow:**
    - Multi-corner CLI override: `--corner tt,ss,ff` (and named PVT corner-set helpers in `spec.py` so checks do not duplicate supply × temp × process matrices).
