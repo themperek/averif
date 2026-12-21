@@ -81,7 +81,8 @@ Key `spec.check(...)` options:
 | `mc` | `MonteCarlo(samples=N, stat="std"\|"mean"\|"min"\|"max"\|"mean+3std", variations="mismatch"\|"process"\|"all", seed=42)` — `seed` defaults to 42 (per-sample pinning); set `seed=None` for the simulator RNG default |
 | `requires` | Companion `Check` objects (or IDs). If any fails or is `NOT_EVALUATED`, this check becomes `NOT_USABLE` |
 | `tags` | Intent labels for filtering (`--profile smoke` → `{smoke}`, `opt` → `{smoke, opt}`, `signoff` → all checks; or `--tags ...`) |
-| `informative`, `status` | `informative=True` reports a value without failing the verdict; `status="proposed"` flags provisional requirements |
+| `informative` | `informative=True` excludes the check from the overall verdict. |
+| `status` | `status="proposed"` marks a provisional requirement without changing its verdict. The default is `"confirmed"`. |
 
 **Multi-design & topology / pre-vs-post-layout variants:** use either flat
 `design.toml` **or** `designs/<name>/design.toml` (not both). Variants share

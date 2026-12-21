@@ -116,6 +116,7 @@ def _summarize(check: Check, rows: list[dict[str, Any]]) -> dict[str, Any]:
     base = {
         "id": check.id,
         "text": check.text,
+        "requirement_status": check.status,
         "measure": check.measure_name,
         "simulator": own[0]["simulator"] if own else "",
         "unit": unit,
