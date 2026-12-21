@@ -171,7 +171,12 @@ averif cache gc --keep-days 30
   Spectre must be on `PATH` (`averif doctor` checks availability).
 - **Monte Carlo:** Spectre supports `variations="mismatch"`, `"process"`, and
   `"all"`. ngspice currently supports `variations="mismatch"` via its `mc`
-  corner.
+  corner. Each corner and sweep point gets its own `mc.samples` draws. The
+  limit must hold for the requested statistic at **every** condition, even
+  with an explicit `worst=`. The scorecard reports the condition with the
+  smallest margin and its statistics; `n_points` counts all draws.
+  Missing, duplicate, or invalid samples make the check `NOT_EVALUATED`.
+  `std` and `mean+3std` require at least two draws per condition.
 - **Cross-simulator correlation:** run the same check subset on both engines,
   label each run, and diff the scorecards:
 

@@ -16,7 +16,7 @@ import pandas as pd
 from averif.measure import AnalyticDef, FigureDef, Wave, _log_spaced
 from averif.sim import create_adapter
 from averif.spec import Check
-from averif.store.table import unpack_sims
+from averif.store.table import matches_condition, unpack_sims
 from averif.store.wave_links import slugify
 from averif.units import format_compact, format_display
 
@@ -117,6 +117,7 @@ def render_figures(
     directory: Path,
     *,
     checks: list[Check],
+    summarized: list[dict[str, Any]] | None = None,
     results_path: Path | None = None,
     store_path: Path | None = None,
     engine_name: str = "fake",
@@ -146,6 +147,7 @@ def render_figures(
         store_path = infer_store_root(directory)
 
     assets = directory / "assets"
+    worst = {item["id"]: item.get("worst_condition") for item in summarized or []}
     artifacts: list[dict[str, Any]] = []
     for check in checks:
         df = _check_frame(frame, check.id)
@@ -161,7 +163,12 @@ def render_figures(
             if artifact is not None:
                 artifacts.append(artifact)
         if not custom_figs:
-            default_artifact = _render_default_figure(assets, check, df, fig_ctx)
+            default_df = df
+            if check.mc is not None and not df.empty:
+                condition = worst.get(check.id) or {}
+                axes = df.filter(regex=r"^cond\.")
+                default_df = df.loc[[matches_condition(row, condition) for row in axes.to_dict("records")]]
+            default_artifact = _render_default_figure(assets, check, default_df, fig_ctx)
             if default_artifact is not None:
                 artifacts.append(default_artifact)
         for analytic_def in measure_analytics(check.measure):
@@ -400,6 +407,8 @@ def _render_default_figure(
     if fig is None and len(df) >= 2:
         slug = "summary"
         caption = "Distribution across conditions" if check.mc is None else "Monte Carlo distribution"
+        if check.mc is not None:
+            caption += f" ({_condition_caption(row.drop(labels=['cond.mc'], errors='ignore'))})"
         fig = _plot_scalar_summary(df, check)
 
     if fig is None:

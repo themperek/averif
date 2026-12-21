@@ -7,7 +7,7 @@ from typing import Any
 import numpy as np
 
 from averif.reasons import short_reason
-from averif.spec import Check
+from averif.spec import Check, MonteCarlo
 from averif.units import format_display
 
 _STATUS_RANK = {"FAIL": 0, "NOT_EVALUATED": 1, "NOT_USABLE": 2, "PASS": 3, "INFO": 4}
@@ -124,7 +124,14 @@ def _summarize(check: Check, rows: list[dict[str, Any]]) -> dict[str, Any]:
         "n_points": len(own),
         "n_bad": len(bad),
     }
-    if not own or bad:
+    reason = _dominant_reason(bad)
+    groups = []
+    if check.mc is not None and own and not bad:
+        try:
+            groups = _mc_groups(own, check.mc)
+        except ValueError as exc:
+            reason = str(exc)
+    if not own or bad or reason:
         base.update(
             status="NOT_EVALUATED",
             value=None,
@@ -132,17 +139,22 @@ def _summarize(check: Check, rows: list[dict[str, Any]]) -> dict[str, Any]:
             limit=check.limit.display() if check.limit else "",
             margin_pct=None,
             worst_condition={},
-            reason=_dominant_reason(bad),
+            reason=reason,
         )
         return base
-    values = [float(row["value"]) for row in own]
-    mode: str | None = None
+    mode = check.worst or (check.limit.inferred_worst() if check.limit else "maxabs")
     if check.mc is not None:
-        value, stats = _monte_carlo(values, check.mc.stat, check.mc.ci)
-        worst = {"corner": own[0]["corner"]}
+        # A display preference must never hide a failing condition.
+        values = [group[0] for group in groups]
+        if check.limit is not None:
+            mode = "all"
+        value, worst, stats, samples = groups[_worst_index(values, mode, check)]
+        # Bootstrap only the reported distribution.
+        if check.mc.ci and len(samples) > 1:
+            stats["ci_95"] = list(_std_ci(samples))
         base["stats"] = stats
     else:
-        mode = check.worst or (check.limit.inferred_worst() if check.limit else "maxabs")
+        values = [float(row["value"]) for row in own]
         index = _worst_index(values, mode, check)
         value = values[index]
         worst = {"corner": own[index]["corner"]}
@@ -185,8 +197,36 @@ def _worst_index(values: list[float], mode: str, check: Check) -> int:
     return int(np.argmax(np.abs(array)))
 
 
-def _monte_carlo(values: list[float], stat: str, ci: float | None) -> tuple[float, dict[str, Any]]:
-    array = np.asarray(values, dtype=float)
+def _mc_groups(rows: list[dict[str, Any]], mc: MonteCarlo):
+    """Require exactly one finite draw per planned sample in each condition."""
+    groups: dict[tuple, dict[int, float]] = {}
+    for row in rows:
+        axes = row["axes"]
+        key = (row["corner"], tuple(sorted((k, v) for k, v in axes.items() if k != "mc")))
+        draws = groups.setdefault(key, {})
+        sample = row.get("mc", axes.get("mc"))
+        if sample not in range(1, mc.samples + 1) or sample in draws or axes.get("mc", sample) != sample:
+            raise ValueError(f"Invalid or duplicate Monte Carlo sample {sample} at {key}")
+        if row["value"] is None or not np.isfinite(float(row["value"])):
+            raise ValueError(f"Non-finite Monte Carlo sample {sample} at {key}")
+        draws[sample] = float(row["value"])
+
+    results = []
+    for (corner, axes), draws in groups.items():
+        condition = {"corner": corner, **dict(axes)}
+        if len(draws) != mc.samples:
+            raise ValueError(f"Expected {mc.samples} Monte Carlo samples, got {len(draws)} at {condition}")
+        if len(draws) < 2 and mc.stat in ("std", "mean+3std"):
+            raise ValueError("Monte Carlo sample standard deviation requires at least two draws")
+        samples = np.array([draws[i] for i in range(1, mc.samples + 1)])
+        value, stats = _monte_carlo(samples, mc.stat)
+        if not np.isfinite(value):
+            raise ValueError(f"Non-finite Monte Carlo statistic at {condition}")
+        results.append((value, condition, stats, samples))
+    return results
+
+
+def _monte_carlo(array: np.ndarray, stat: str) -> tuple[float, dict[str, Any]]:
     mean = float(np.mean(array))
     std = float(np.std(array, ddof=1)) if len(array) > 1 else 0.0
     if stat == "mean":
@@ -200,8 +240,6 @@ def _monte_carlo(values: list[float], stat: str, ci: float | None) -> tuple[floa
     else:
         value = std
     stats: dict[str, Any] = {"samples": int(len(array)), "mean": mean, "std": std}
-    if ci and len(array) > 1:
-        stats["ci_95"] = [float(bound) for bound in _std_ci(array)]
     return value, stats
 
 
