@@ -70,6 +70,7 @@ class Engine:
         self.write_outputs_flag = write_outputs
         self.write_outputs_enabled = write_outputs
         self.cache: dict[tuple, dict[str, Any]] = {}
+        self._rows_by_check: dict[tuple, dict[str, Any]] = {}
         self.rows: list[dict[str, Any]] = []
         self.wave_dir = self.directory / "waves"
         self.wave_dir.mkdir(parents=True, exist_ok=True)
@@ -138,26 +139,59 @@ class Engine:
             with self._lock:
                 return self.cache.get(key)
 
+        def _record(result: dict[str, Any]) -> dict[str, Any]:
+            # Share the measurement, but grade each check (or internal dependency) once.
+            row_key = (key, check_id)
+            with self._lock:
+                if row_key not in self._rows_by_check:
+                    row = {**result, **_condition_fields(check_id, cond)}
+                    self._rows_by_check[row_key] = row
+                    self.rows.append(row)
+                return self._rows_by_check[row_key]
+
         state, token = self._eval_flight.claim(key, _cached)
         if state == "hit":
             assert isinstance(token, dict)
-            return token
+            return _record(token)
         if state == "wait":
             assert isinstance(token, threading.Event)
             token.wait()
             found = _cached()
             if found is None:
                 raise DependencyNotReady(f"{measure_name(fn)} failed in parallel peer")
-            return found
+            return _record(found)
 
         try:
             result = self._evaluate_body(fn, cond, static, check_id)
             with self._lock:
                 self.cache[key] = result
-                self.rows.append(result)
-            return result
+            return _record(result)
         finally:
             self._eval_flight.release(key)
+
+    def record_missing_conditions(self) -> None:
+        """After workers stop, account for every planned point before grading."""
+        # Match the exact row recorded for each key, not just the number of rows.
+        present = {id(row) for row in self.rows}
+        for check in self.plan.checks:
+            for cond in self.plan.conditions[check.id]:
+                key = cond.key(check.measure, check.args)
+                row = self._rows_by_check.get((key, check.id))
+                if row is not None and id(row) in present and row["check"] == check.id:
+                    present.remove(id(row))
+                    continue
+                self.rows.append({
+                    **_condition_fields(check.id, cond),
+                    "measure": measure_name(check.measure),
+                    "measure_hash": measure_hash(check.measure),
+                    "unit": getattr(check.measure, "unit", ""),
+                    "simulator": self.engine_name,
+                    "status": "not_evaluated",
+                    "reason": "Missing result for planned condition",
+                    "value": None,
+                    "sims": [],
+                    "marks": [],
+                })
 
     def _evaluate_body(self, fn: Callable, cond: Condition, static: dict, check_id: str) -> dict[str, Any]:
         kwargs = call_kwargs(fn, static, cond.args, check_id or fn.__name__)
@@ -214,7 +248,6 @@ class Engine:
         # The scorecard Simulator column is the engine this invocation ran.
         # Plan routing (project default for .cir, spectre for .scs) stays on plan.md.
         return {
-            "check": check_id,
             "measure": measure_name(fn),
             "measure_hash": measure_hash(fn),
             "status": status,
@@ -222,9 +255,6 @@ class Engine:
             "reason": reason,
             "sims": _sim_hashes(ctx),
             "marks": [mark.to_dict() for mark in ctx.marks],
-            "corner": cond.corner,
-            "mc": cond.mc,
-            "axes": {key: _jsonable(val) for key, val in cond.axes.items()},
             "unit": getattr(fn, "unit", ""),
             "simulator": self.engine_name,
         }
@@ -333,6 +363,15 @@ class Engine:
             self.plan.effective_parameters,
             design_name=self.plan.design.name,
         )
+
+
+def _condition_fields(check_id: str, cond: Condition) -> dict[str, Any]:
+    return {
+        "check": check_id,
+        "corner": cond.corner,
+        "mc": cond.mc,
+        "axes": {key: _jsonable(val) for key, val in cond.axes.items()},
+    }
 
 
 def _sim_hashes(ctx: Context) -> list[str]:

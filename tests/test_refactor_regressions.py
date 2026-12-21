@@ -359,6 +359,104 @@ def test_sequential_mode_matches_parallel_verdict_and_results(tmp_path: Path, mo
     assert [c["id"] for c in sc_seq["checks"]] == [c["id"] for c in sc_par["checks"]]
 
 
+@pytest.mark.parametrize("parallel", [False, True])
+def test_shared_measure_records_each_check_once(tmp_path: Path, monkeypatch, parallel):
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    from averif.checks import aggregate_checks
+    from averif.runner import Engine, new_invocation
+
+    root = Path(__file__).resolve().parents[1] / "examples" / "ihp_ota_basic"
+    plan = LoadedProject(root).plan("ota_5t", only=["P1"], corner="tt")
+    plan.project.slots_dir = str(tmp_path / "slots")
+    _, inv = new_invocation(tmp_path / "store", plan.design.name, "run")
+    engine = Engine(plan, inv, simulate=True, engine_name="fake")
+    cond = plan.conditions["P1"][0]
+    joined = threading.Event()
+    calls = 0
+
+    @measure(unit="V")
+    def voltage(ctx: Context) -> float:
+        nonlocal calls
+        calls += 1
+        if parallel and not joined.wait(timeout=5):
+            raise RuntimeError("second check never joined the in-flight evaluation")
+        return 1.0
+
+    checks = [
+        Check(id="A", text="target", measure=voltage, limit=lt("0.5 V")),
+        Check(id="B", text="maximum", measure=voltage, limit=lt("2 V")),
+    ]
+
+    def evaluate(check_id):
+        return engine.evaluate(voltage, cond, {}, check_id)
+
+    if parallel:
+        claim = engine._eval_flight.claim
+
+        def notify_waiter(key, cached):
+            state, token = claim(key, cached)
+            if state == "wait":
+                joined.set()
+            return state, token
+
+        monkeypatch.setattr(engine._eval_flight, "claim", notify_waiter)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(evaluate, ["A", "B"]))
+        assert joined.is_set()
+    else:
+        results = [evaluate("A"), evaluate("B")]
+
+    assert [row["check"] for row in results] == ["A", "B"]
+    for check_id in ("A", "", ""):
+        assert evaluate(check_id)["check"] == check_id
+    assert calls == 1
+    assert sorted(row["check"] for row in engine.rows) == ["", "A", "B"]
+    summary = aggregate_checks(checks, engine.rows)
+    assert {s["id"]: (s["status"], s["n_points"]) for s in summary} == {"A": ("FAIL", 1), "B": ("PASS", 1)}
+
+
+@pytest.mark.parametrize("sequential,finalize", [("1", True), ("0", False)])
+def test_missing_planned_corner_cannot_pass(tmp_path: Path, monkeypatch, sequential, finalize):
+    from dataclasses import replace
+
+    from averif.checks import aggregate_checks, verdict_of
+    from averif.executor.scheduler import run_scheduler
+    from averif.runner import Engine, new_invocation
+
+    monkeypatch.setenv("AVERIF_SEQUENTIAL", sequential)
+    root = Path(__file__).resolve().parents[1] / "examples" / "ihp_ota_basic"
+    plan = LoadedProject(root).plan("ota_5t", only=["P1"], corner="tt")
+    plan.project.slots_dir = str(tmp_path / "slots")
+    tt = plan.conditions["P1"][0]
+    plan.conditions["P1"] = [tt, replace(tt, corner="ss")]
+
+    @measure(unit="V")
+    def voltage(ctx: Context) -> float:
+        return 1.0
+
+    plan.checks = [Check(id="P1", text="maximum", measure=voltage, limit=lt("2 V"))]
+    _, inv = new_invocation(tmp_path / "store", plan.design.name, "run")
+    engine = Engine(plan, inv, simulate=True, engine_name="fake", write_outputs=False)
+    evaluate = engine.evaluate
+
+    def skip_ss(fn, cond, static, check_id):
+        if cond.corner != "ss":
+            return evaluate(fn, cond, static, check_id)
+
+    monkeypatch.setattr(engine, "evaluate", skip_ss)
+    code = run_scheduler(engine, finalize=finalize)
+    if finalize:
+        assert code == 2
+    summary = aggregate_checks(plan.checks, engine.rows)
+    assert verdict_of(plan.checks, summary) == "INCOMPLETE"
+    assert summary[0]["n_points"] == 2
+    assert summary[0]["n_bad"] == 1
+    assert summary[0]["reason"] == "Missing result for planned condition"
+    assert [(r["corner"], r["status"]) for r in engine.rows] == [("tt", "ok"), ("ss", "not_evaluated")]
+
+
 def test_single_flight_deduplicates_concurrent_callers():
     import threading
     import time

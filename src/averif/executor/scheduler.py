@@ -72,6 +72,7 @@ def run_scheduler(engine: Engine, *, finalize: bool = True) -> int:
     if sequential_requested() or len(nodes) <= 1:
         for node in nodes:
             _evaluate_timed(engine, node)
+        engine.record_missing_conditions()
         return _finalize(engine) if finalize else 0
 
     # More worker threads than slots so waiting_slot threads can park while others run.
@@ -95,6 +96,7 @@ def run_scheduler(engine: Engine, *, finalize: bool = True) -> int:
             pool.shutdown(wait=True, cancel_futures=True)
             engine.events.emit("interrupted", reason="KeyboardInterrupt")
 
+    engine.record_missing_conditions()
     if not finalize:
         return 130 if interrupt else 0
     code = _finalize(engine)
