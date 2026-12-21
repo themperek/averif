@@ -37,6 +37,7 @@ def summarize_events(events: list[dict[str, Any]]) -> dict[str, Any]:
             "corner": e.get("corner") or "",
             "duration_s": float(e.get("duration_s") or 0.0),
             "slot_wait_s": float(e.get("slot_wait_s") or 0.0),
+            "license_wait_s": float(e.get("license_wait_s") or 0.0),
             "simulator_s": float(e.get("simulator_s") or 0.0),
             "event": e.get("event"),
         }
@@ -80,6 +81,9 @@ def render_timing_markdown(summary: dict[str, Any], *, top_n: int = 20) -> str:
         lines.append(f"- **Started:** `{summary['started_at']}`")
     if summary.get("finished_at"):
         lines.append(f"- **Finished:** `{summary['finished_at']}`")
+    license_wait = sum(item.get("license_wait_s", 0) for item in summary.get("sims", []))
+    if license_wait:
+        lines.append(f"- **Cumulative license check wait:** {license_wait:.3f} s")
     lines.extend(
         [
             (

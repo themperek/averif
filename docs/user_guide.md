@@ -129,6 +129,31 @@ adds its licence queue allowance (`AVERIF_SPECTRE_LICENSE_WAIT`, default
 1800 seconds) to that limit. Setting `timeout = 0` disables averif's process
 timeout but leaves Spectre's own licence queue limit in place.
 
+On a shared Spectre pool, add these optional lines to `[simulator.spectre]`:
+
+```toml
+license_check = "./check_license.sh"
+license_check_timeout = 1800  # seconds from the first check, including retries
+```
+
+Use a trusted executable script. Averif resolves relative paths from the project
+root and runs the script there directly, with no arguments or shell expansion.
+Only uncached Spectre jobs run the check. The script's exit code decides:
+
+- `0`: launch one job.
+- `1`: release the slot and retry after about five seconds.
+- `2` or any other exit code: stop this job. Write the reason to stderr.
+
+The overall wait limit defaults to 1800 seconds (positive integers only).
+A missing script, a probe taking more than 10 seconds, or an expired wait
+leaves dependent checks `NOT_EVALUATED`. This wait is separate from `timeout`.
+Omit `license_check` to disable the hook.
+
+For example, to leave two licences free, a script could return `0` only when
+at least three are free for a one-licence job. This is advisory: another job
+can claim a licence between the check and checkout. Only the licence manager
+can guarantee a reserve.
+
 A check that names a corner without a configured file fails at plan time.
 Unknown keys in `project.toml` or `design.toml` are rejected with a
 `ConfigError` so typos are caught immediately.

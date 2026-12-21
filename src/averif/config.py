@@ -18,7 +18,7 @@ _TOP_KEYS = frozenset({"project", "simulator", "corners", "store", "simulation",
 _PROJECT_KEYS = frozenset({"name", "description"})
 _SIMULATOR_KEYS = frozenset({"default", "setup", "max_jobs", "timeout", "slots_dir", "ngspice", "spectre", "fake"})
 _NGSPICE_KEYS = frozenset({"binary", "options", "num_threads"})
-_SPECTRE_KEYS = frozenset({"binary", "options", "rawfmt", "verilog_a"})
+_SPECTRE_KEYS = frozenset({"binary", "options", "rawfmt", "verilog_a", "license_check", "license_check_timeout"})
 _FAKE_KEYS = frozenset({"model"})
 _CORNERS_KEYS = frozenset({"default", "files", "ngspice", "spectre"})
 _STORE_KEYS = frozenset({"path"})
@@ -43,6 +43,8 @@ class ProjectConfig(BaseModel):
     # default applies and averif emits no thread setting.
     ngspice_num_threads: int | None = None
     spectre_binary: str = "spectre"
+    spectre_license_check: Path | None = None
+    spectre_license_check_timeout: int = 1800
     spectre_options: dict[str, str] = Field(default_factory=dict)
     spectre_rawfmt: str = "psfbin"
     spectre_verilog_a: list[str] = Field(default_factory=list)
@@ -136,6 +138,12 @@ def load_project_config(root: Path) -> ProjectConfig:
     _check_keys(path, "simulator.ngspice", ngspice, _NGSPICE_KEYS)
     spectre = _table(path, simulator, "spectre", "simulator.spectre")
     _check_keys(path, "simulator.spectre", spectre, _SPECTRE_KEYS)
+    license_check = spectre.get("license_check")
+    if license_check is not None and (not isinstance(license_check, str) or not license_check.strip()):
+        raise ConfigError(f"{path}: simulator.spectre.license_check must be a non-empty script path")
+    check_timeout = spectre.get("license_check_timeout", 1800)
+    if type(check_timeout) is not int or check_timeout < 1:
+        raise ConfigError(f"{path}: simulator.spectre.license_check_timeout must be a positive integer")
     fake = _table(path, simulator, "fake", "simulator.fake")
     _check_keys(path, "simulator.fake", fake, _FAKE_KEYS)
 
@@ -198,6 +206,8 @@ def load_project_config(root: Path) -> ProjectConfig:
             )
         ),
         spectre_binary=str(spectre.get("binary", "spectre")),
+        spectre_license_check=_as_path(root, license_check) if license_check else None,
+        spectre_license_check_timeout=check_timeout,
         spectre_options=_options_map(path, spectre, "simulator.spectre"),
         spectre_rawfmt=str(spectre.get("rawfmt", "psfbin")),
         spectre_verilog_a=[str(item) for item in raw_va],

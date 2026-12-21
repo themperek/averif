@@ -118,6 +118,7 @@ class SlotPool:
         self,
         *,
         on_wait: Callable[[], None] | None = None,
+        deadline: float | None = None,
     ) -> Iterator[Slot]:
         """Block until a slot is free. Calls `on_wait` once before the first sleep."""
         waited = False
@@ -132,4 +133,10 @@ class SlotPool:
             if not waited and on_wait is not None:
                 on_wait()
                 waited = True
-            time.sleep(self.poll_s)
+            delay = self.poll_s
+            if deadline is not None:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError("Slot wait exceeded license check deadline")
+                delay = min(delay, remaining)
+            time.sleep(delay)

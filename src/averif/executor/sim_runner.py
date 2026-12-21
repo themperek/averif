@@ -11,6 +11,7 @@ from typing import Any, Callable, Generic, TypeVar
 
 from averif.errors import PlanError
 from averif.executor.events import EventLog
+from averif.executor.license import LicenseCheck
 from averif.executor.slots import SlotPool
 from averif.executor.timing import round_s
 from averif.measure import DependencyNotReady, Wave
@@ -83,12 +84,14 @@ class SimExecutor:
         adapter: Simulator,
         store: RunStore,
         slots: SlotPool | None = None,
+        license_check: LicenseCheck | None = None,
         events: EventLog | None = None,
         simulate: bool = True,
     ):
         self.adapter = adapter
         self.store = store
         self.slots = slots
+        self.license_check = license_check
         self.events = events
         self.simulate = simulate
         self._flight: SingleFlight[str, SimRecord] = SingleFlight()
@@ -206,6 +209,8 @@ class SimExecutor:
             )
 
         slot_wait_s = 0.0
+        license_timing: dict[str, float] = {}
+        started = False
         simulator_s = 0.0
         record: SimRecord | None = None
         t0 = time.perf_counter()
@@ -238,6 +243,8 @@ class SimExecutor:
 
             def _on_wait() -> None:
                 nonlocal waited
+                if waited:
+                    return
                 waited = True
                 self._emit(
                     "waiting_slot",
@@ -247,11 +254,19 @@ class SimExecutor:
                     max_jobs=self.slots.max_jobs if self.slots is not None else 1,
                 )
 
+            def _on_busy() -> None:
+                self._emit("waiting_license", sim=sim_hash, analysis=request.analysis, corner=request.corner)
+
             t0 = time.perf_counter()
-            use_slots = self.slots is not None and self.adapter.name != "fake"
-            slot_cm = self.slots.acquire(on_wait=_on_wait) if use_slots and self.slots is not None else nullcontext(None)
+            if self.license_check is not None:
+                slot_cm = self.license_check.acquire(self.slots, _on_wait, _on_busy, license_timing)
+            elif self.slots is not None and self.adapter.name != "fake":
+                slot_cm = self.slots.acquire(on_wait=_on_wait)
+            else:
+                slot_cm = nullcontext(None)
             with slot_cm as slot:
-                slot_wait_s = round_s(time.perf_counter() - t0) if waited else 0.0
+                if waited:
+                    slot_wait_s = round_s(time.perf_counter() - t0 - license_timing.get("license_wait_s", 0))
                 start_fields: dict[str, Any] = {
                     "sim": sim_hash,
                     "analysis": request.analysis,
@@ -261,6 +276,7 @@ class SimExecutor:
                 if slot is not None:
                     start_fields["slot"] = slot.index
                 self._emit("started", **start_fields)
+                started = True
                 t_sim = time.perf_counter()
                 result = self.adapter.run(rendered, record.path)
                 simulator_s = round_s(time.perf_counter() - t_sim)
@@ -272,6 +288,7 @@ class SimExecutor:
                     record,
                     status="failed",
                     returncode=result.get("returncode"),
+                    **license_timing,
                     duration_s=duration_s,
                     slot_wait_s=slot_wait_s,
                     simulator_s=simulator_s,
@@ -283,6 +300,7 @@ class SimExecutor:
                     analysis=request.analysis,
                     corner=request.corner,
                     reason=message,
+                    **license_timing,
                     duration_s=duration_s,
                     slot_wait_s=slot_wait_s,
                     simulator_s=simulator_s,
@@ -294,6 +312,7 @@ class SimExecutor:
             self.store.update_meta(
                 record,
                 status="ok",
+                **license_timing,
                 resolved=request.resolved,
                 save=list(request.save),
                 duration_s=duration_s,
@@ -302,6 +321,7 @@ class SimExecutor:
             )
             self._emit(
                 "finished",
+                **license_timing,
                 sim=sim_hash,
                 analysis=request.analysis,
                 corner=request.corner,
@@ -323,13 +343,18 @@ class SimExecutor:
             duration_s = round_s(time.perf_counter() - t0)
             if record is not None:
                 try:
+                    if license_timing and not started:
+                        slot_wait_s = round_s(max(0, duration_s - license_timing["license_wait_s"]))
                     self.store.update_meta(
                         record,
                         status="failed",
+                        **license_timing,
                         duration_s=duration_s,
                         slot_wait_s=slot_wait_s,
                         simulator_s=simulator_s,
                     )
+                    if license_timing and not started:
+                        self.store.write_log(record, str(exc))
                 except OSError:
                     pass
             message = short_reason(str(exc))
@@ -339,6 +364,7 @@ class SimExecutor:
                 analysis=request.analysis,
                 corner=request.corner,
                 reason=message,
+                **license_timing,
                 duration_s=duration_s,
                 slot_wait_s=slot_wait_s,
                 simulator_s=simulator_s,

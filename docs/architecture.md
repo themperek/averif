@@ -702,6 +702,14 @@ without launching any simulator by running each measure once in **trace mode**:
 - **Cross-process license slots (`executor/slots.py`):** Acquires one of
   `max_jobs` lock files (`slot-00.lock` .. `slot-NN.lock`) in `slots_dir` using
   `fcntl.flock` before launching a simulator subprocess and releases it on exit.
+- **Optional Spectre admission check (`executor/license.py`):** After cache
+  lookup and duplicate suppression, the slot holder runs `[simulator.spectre].license_check`
+  before `started`. Exit 0 permits launch; 1 releases the slot and retries with
+  jitter; other exits fail the job. `license_check_timeout` (default 1800 s)
+  covers probes, backoff and slot reacquisition from the first probe onward.
+  The first busy response emits `waiting_license`. `license_wait_s` tracks
+  probes and backoff separately from `slot_wait_s` and `simulator_s`.
+  This check does not reserve a license or replace Spectre's native queue.
 - **Process timeout:** ngspice uses `[simulator].timeout` (default 600 seconds).
   Spectre adds `AVERIF_SPECTRE_LICENSE_WAIT` (default 1800 seconds) to a
   nonzero timeout. Zero disables the process deadline, not `+lqtimeout`.
