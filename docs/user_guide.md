@@ -101,6 +101,7 @@ convergence/format settings in `project.toml`:
 [simulator]
 default = "ngspice"
 max_jobs = 8
+timeout = 600                   # seconds per simulator process; 0 disables the limit
 slots_dir = "~/.averif/slots"
 
 [simulator.ngspice]
@@ -120,6 +121,12 @@ files = { tt = "pdk/tt.scs", ss = "pdk/ss.scs", ff = "pdk/ff.scs", mc = "pdk/mc.
 [corners.ngspice]
 files = { tt = "pdk/tt.cir", ss = "pdk/ss.cir", ff = "pdk/ff.cir", mc = "pdk/mc.cir" }
 ```
+
+`[simulator].timeout` defaults to 600 seconds. Use a non-negative integer.
+For example, `timeout = 1200` gives ngspice 20 minutes per process. Spectre
+adds its licence queue allowance (`AVERIF_SPECTRE_LICENSE_WAIT`, default
+1800 seconds) to that limit. Setting `timeout = 0` disables averif's process
+timeout but leaves Spectre's own licence queue limit in place.
 
 A check that names a corner without a configured file fails at plan time.
 Unknown keys in `project.toml` or `design.toml` are rejected with a

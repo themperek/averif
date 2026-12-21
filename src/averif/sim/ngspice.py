@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from averif.config import DEFAULT_TIMEOUT_S
 from averif.measure import Wave
 from averif.oppoint import DeviceOp, OpPoint, normalize_mos_op
 from averif.render import substitute
@@ -69,8 +70,10 @@ class NgspiceSimulator:
         *,
         options: dict[str, Any] | None = None,
         num_threads: int | None = None,
+        timeout_s: int = DEFAULT_TIMEOUT_S,
     ):
         self.binary = resolve_ngspice_binary(binary)
+        self.timeout_s = timeout_s
         self.options: dict[str, str] = {
             str(key): str(val) for key, val in (options or {}).items()
         }
@@ -247,7 +250,7 @@ class NgspiceSimulator:
         # exit 0 with a truncated .raw; the fatal-marker check below counts
         # such a run as failed rather than a clean-looking waveform.
         returncode, log = run_sim_process(
-            cmd, work_dir=Path(work_dir), env=env, timeout=600
+            cmd, work_dir=Path(work_dir), env=env, timeout=self.timeout_s or None
         )
         if returncode == 124 and "timed out" in log.lower():
             return {

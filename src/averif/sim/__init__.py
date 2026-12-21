@@ -55,6 +55,7 @@ def _make_ngspice(config: ProjectConfig | None, _store_root: Path | None) -> Sim
         return NgspiceSimulator()
     return NgspiceSimulator(
         binary=config.ngspice_binary,
+        timeout_s=config.timeout_s,
         options=config.ngspice_options,
         num_threads=config.ngspice_num_threads,
     )
@@ -67,6 +68,7 @@ def _make_spectre(config: ProjectConfig | None, store_root: Path | None) -> Simu
     root = store_root if store_root is not None else config.store_path
     return SpectreSimulator(
         binary=config.spectre_binary,
+        timeout_s=config.timeout_s,
         ahdl_cache_dir=root / "ahdlcmi",
         options=config.spectre_options,
         rawfmt=config.spectre_rawfmt,

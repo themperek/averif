@@ -12,10 +12,11 @@ from averif.errors import ConfigError
 
 # Used when project.toml has no [corners] table. No model file is included.
 NOMINAL_CORNER = "nominal"
+DEFAULT_TIMEOUT_S = 600
 
 _TOP_KEYS = frozenset({"project", "simulator", "corners", "store", "simulation", "units"})
 _PROJECT_KEYS = frozenset({"name", "description"})
-_SIMULATOR_KEYS = frozenset({"default", "setup", "max_jobs", "slots_dir", "ngspice", "spectre", "fake"})
+_SIMULATOR_KEYS = frozenset({"default", "setup", "max_jobs", "timeout", "slots_dir", "ngspice", "spectre", "fake"})
 _NGSPICE_KEYS = frozenset({"binary", "options", "num_threads"})
 _SPECTRE_KEYS = frozenset({"binary", "options", "rawfmt", "verilog_a"})
 _FAKE_KEYS = frozenset({"model"})
@@ -34,6 +35,7 @@ class ProjectConfig(BaseModel):
     simulator_default: str = "ngspice"
     simulator_setup: str = ""
     max_jobs: int = 1
+    timeout_s: int = DEFAULT_TIMEOUT_S
     slots_dir: str = "~/.averif/slots"
     ngspice_binary: str = "ngspice"
     ngspice_options: dict[str, str] = Field(default_factory=dict)
@@ -127,6 +129,9 @@ def load_project_config(root: Path) -> ProjectConfig:
 
     simulator = _table(path, data, "simulator", "simulator")
     _check_keys(path, "simulator", simulator, _SIMULATOR_KEYS)
+    timeout_s = simulator.get("timeout", DEFAULT_TIMEOUT_S)
+    if type(timeout_s) is not int or timeout_s < 0:
+        raise ConfigError(f"{path}: simulator.timeout must be a non-negative integer, got {timeout_s!r}")
     ngspice = _table(path, simulator, "ngspice", "simulator.ngspice")
     _check_keys(path, "simulator.ngspice", ngspice, _NGSPICE_KEYS)
     spectre = _table(path, simulator, "spectre", "simulator.spectre")
@@ -181,6 +186,7 @@ def load_project_config(root: Path) -> ProjectConfig:
         simulator_default=str(simulator.get("default", "ngspice")),
         simulator_setup=str(simulator.get("setup") or ""),
         max_jobs=int(simulator.get("max_jobs", 1)),
+        timeout_s=timeout_s,
         slots_dir=str(simulator.get("slots_dir", "~/.averif/slots")),
         ngspice_binary=str(ngspice.get("binary", "ngspice")),
         ngspice_options=_options_map(path, ngspice, "simulator.ngspice"),
