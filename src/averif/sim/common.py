@@ -15,10 +15,14 @@ from averif.sim.base import Rendered, SimRequest
 from averif.units import format_compact
 
 
-def substitution_values(request: SimRequest, temperature: float) -> dict[str, str]:
+def substitution_values(request: SimRequest, temperature: float | None) -> dict[str, str]:
     """Build `{name}` substitution mapping from request parameters and resolved roles."""
     values = {name: format_compact(float(value)) for name, value in request.params.items()}
-    values.setdefault("temperature", format_compact(float(temperature)))
+    # Only when the user supplied a temperature; a deck referencing
+    # {temperature} without one fails as unresolved instead of silently
+    # receiving an invented 27.
+    if temperature is not None:
+        values.setdefault("temperature", format_compact(float(temperature)))
     for token, net in request.resolved.items():
         values[token] = net
         if token.startswith("role:"):

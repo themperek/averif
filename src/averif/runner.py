@@ -268,6 +268,7 @@ class Engine:
             mc_variations=cond.mc_variations,
             analysis_template=design.analysis_template(analysis, tb=tb),
             temperature=merged.get("temperature"),
+            mc_seed=cond.mc_seed,
         )
         execution = self.sim_executor.execute(
             request,

@@ -253,7 +253,10 @@ def test_spectre_honors_config_options_and_rawfmt(tmp_path: Path):
     )
     assert "reltol=1e-5" in rendered.text
     assert "iabstol=1e-13" in rendered.text
+    # rawfmt is output plumbing stated on simulatorOptions (Spectre only
+    # honors the format there); the configured value must reach the deck.
     assert "rawfmt=psfascii" in rendered.text
+    assert adapter.rawfmt == "psfascii"
 
 
 def test_config_and_design_reject_unknown_keys(tmp_path: Path):

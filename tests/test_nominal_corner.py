@@ -103,6 +103,8 @@ def test_render_skips_corner_include(tmp_path: Path):
     dut = tmp_path / "dut.cir"
     tb.write_text("* tb\n", encoding="utf-8")
     dut.write_text("* dut\n", encoding="utf-8")
+    ac = tmp_path / "ac.cir"
+    ac.write_text(".ac dec 10 1 1G\n", encoding="utf-8")
     request = SimRequest(
         analysis="ac",
         testbench=tb,
@@ -112,6 +114,7 @@ def test_render_skips_corner_include(tmp_path: Path):
         save=("out",),
         resolved={"out": "out"},
         corner=NOMINAL_CORNER,
+        analysis_template=ac,
     )
     ng = NgspiceSimulator().render(request)
     sp = SpectreSimulator().render(request)

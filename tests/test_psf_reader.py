@@ -63,6 +63,17 @@ def test_spectre_render_puts_rawfmt_psfbin_in_simulator_options(tmp_path: Path, 
     from averif.sim.spectre import SpectreSimulator
 
     tb, dut, corner = _minimal_spectre_paths(tmp_path)
+    templates = {
+        "ac": ("ac.cir", ".ac dec 10 1 1G\n"),
+        "tran": ("tran.cir", ".tran 1p {tstop}\n"),
+        "tran_strobe": ("tran_strobe.cir", ".tran 1p {tstop}\n"),
+        "stb": ("stb.scs", "stb stb start=1 stop=1G dec=10 probe=iprobe0\n"),
+    }
+    template = None
+    if analysis in templates:
+        name, content = templates[analysis]
+        template = tmp_path / name
+        template.write_text(content, encoding="utf-8")
     text = SpectreSimulator().render(
         SimRequest(
             analysis=analysis,
@@ -73,6 +84,7 @@ def test_spectre_render_puts_rawfmt_psfbin_in_simulator_options(tmp_path: Path, 
             save=("role:output",),
             resolved={"role:output": "out"},
             corner="tt",
+            analysis_template=template,
         )
     ).text
     options_lines = [line for line in text.splitlines() if line.startswith("simulatorOptions")]

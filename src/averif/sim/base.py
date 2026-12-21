@@ -44,6 +44,8 @@ class SimRequest:
     mc_variations: str | None = None
     analysis_template: Path | None = None
     temperature: float | None = None
+    # MonteCarlo.seed when the user set one; None = simulator RNG default.
+    mc_seed: int | None = None
 
 
 @dataclass

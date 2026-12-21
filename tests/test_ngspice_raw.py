@@ -117,6 +117,8 @@ def test_render_rejects_empty_save(tmp_path: Path):
     dut.write_text(".subckt x a\n.ends\n", encoding="utf-8")
     corner = tmp_path / "models.cir"
     corner.write_text("* corner\n", encoding="utf-8")
+    ac = tmp_path / "ac.cir"
+    ac.write_text(".ac dec 10 1 1G\n", encoding="utf-8")
     sim = NgspiceSimulator()
     request = SimRequest(
         analysis="ac",
@@ -127,6 +129,7 @@ def test_render_rejects_empty_save(tmp_path: Path):
         save=(),
         resolved={},
         corner="tt",
+        analysis_template=ac,
     )
     with pytest.raises(RuntimeError, match="save=\\[\\.\\.\\.\\]"):
         sim.render(request)
@@ -139,6 +142,8 @@ def test_render_save_star_emits_all(tmp_path: Path):
     dut.write_text(".subckt x a\n.ends\n", encoding="utf-8")
     corner = tmp_path / "models.cir"
     corner.write_text("* corner\n", encoding="utf-8")
+    ac = tmp_path / "ac.cir"
+    ac.write_text(".ac dec 10 1 1G\n", encoding="utf-8")
     sim = NgspiceSimulator()
     request = SimRequest(
         analysis="ac",
@@ -149,6 +154,7 @@ def test_render_save_star_emits_all(tmp_path: Path):
         save=("*",),
         resolved={},
         corner="tt",
+        analysis_template=ac,
     )
     rendered = sim.render(request)
     assert ".save all" in rendered.text
@@ -174,7 +180,7 @@ def test_render_emits_top_cir_and_pre_osdi(tmp_path: Path):
     ac = analysis / "ac.cir"
     ac.write_text(".ac dec 10 1 1G\n", encoding="utf-8")
 
-    sim = NgspiceSimulator()
+    sim = NgspiceSimulator(num_threads=1)
     request = SimRequest(
         analysis="ac",
         testbench=tb,
@@ -194,6 +200,71 @@ def test_render_emits_top_cir_and_pre_osdi(tmp_path: Path):
     assert "i(Vdd)" in rendered.text or "i(vdd)" in rendered.text.lower()
     assert ".save all" not in rendered.text
     assert str(lib.resolve()) in rendered.text
+
+
+def _minimal_request(tmp_path: Path, *, template: Path | None, **overrides: object) -> SimRequest:
+    tb = tmp_path / "tb.cir"
+    tb.write_text("* tb\n", encoding="utf-8")
+    dut = tmp_path / "dut.cir"
+    dut.write_text(".subckt x a\n.ends\n", encoding="utf-8")
+    corner = tmp_path / "models.cir"
+    corner.write_text("* corner\n", encoding="utf-8")
+    fields: dict[str, object] = {
+        "analysis": "ac",
+        "testbench": tb,
+        "netlist": dut,
+        "corner_file": corner,
+        "params": {"vdd": 1.2},
+        "save": ("role:output",),
+        "resolved": {"role:output": "out"},
+        "corner": "tt",
+        "analysis_template": template,
+    }
+    fields.update(overrides)
+    return SimRequest(**fields)  # type: ignore[arg-type]
+
+
+def test_render_omits_temp_threads_seed_when_unsupplied(tmp_path: Path):
+    # Nothing supplied by the user -> no TEMP, no thread pin, no seed line;
+    # ngspice defaults apply.
+    ac = tmp_path / "ac.cir"
+    ac.write_text(".ac dec 10 1 1G\n", encoding="utf-8")
+    request = _minimal_request(tmp_path, template=ac, mc=3)
+    rendered = NgspiceSimulator().render(request)
+    assert ".option TEMP" not in rendered.text
+    assert "num_threads" not in rendered.text
+    assert ".option seed" not in rendered.text
+
+
+def test_render_emits_explicit_temp_threads_and_seed(tmp_path: Path):
+    ac = tmp_path / "ac.cir"
+    ac.write_text(".ac dec 10 1 1G\n", encoding="utf-8")
+    request = _minimal_request(
+        tmp_path, template=ac, params={"temperature": 125.0}, mc=3, mc_seed=42
+    )
+    rendered = NgspiceSimulator(num_threads=2).render(request)
+    assert ".option TEMP=125" in rendered.text
+    assert "set num_threads=2" in rendered.text
+    assert ".option seed=45" in rendered.text
+
+
+def test_render_missing_analysis_template_raises(tmp_path: Path):
+    request = _minimal_request(tmp_path, template=None, analysis="tran_hit")
+    with pytest.raises(RuntimeError, match="no analysis template"):
+        NgspiceSimulator().render(request)
+
+
+def test_config_num_threads_unset_is_none(tmp_path: Path):
+    from averif.config import load_project_config
+
+    (tmp_path / "project.toml").write_text(
+        '[project]\nname = "x"\n[simulator.ngspice]\n', encoding="utf-8"
+    )
+    assert load_project_config(tmp_path).ngspice_num_threads is None
+    (tmp_path / "project.toml").write_text(
+        '[project]\nname = "x"\n[simulator.ngspice]\nnum_threads = 4\n', encoding="utf-8"
+    )
+    assert load_project_config(tmp_path).ngspice_num_threads == 4
 
 
 def _fake_ngspice(tmp_path: Path, log_text: str) -> Path:
@@ -279,37 +350,17 @@ def _fake_ngspice_counting(tmp_path: Path, *, abort_first: int) -> Path:
     return script
 
 
-def test_run_retries_with_gear_after_abort(tmp_path: Path):
-    sim = NgspiceSimulator(binary=str(_fake_ngspice_counting(tmp_path, abort_first=1)))
-    rendered = Rendered(text="* deck\n.control\nrun\n.endc\n.end\n", filename="top.cir")
-    result = sim.run(rendered, tmp_path / "work")
-    assert result["ok"] is True
-    assert (tmp_path / "invocations.txt").read_text() == "2"
-    assert "retrying with method=gear" in result["log"]
-    assert ".option method=gear" in (tmp_path / "work" / "top.cir").read_text()
-
-
-def test_run_retry_flips_existing_method(tmp_path: Path):
-    sim = NgspiceSimulator(binary=str(_fake_ngspice_counting(tmp_path, abort_first=1)))
-    rendered = Rendered(
-        text=".option method=gear\n* deck\n.control\nrun\n.endc\n.end\n",
-        filename="top.cir",
-    )
-    result = sim.run(rendered, tmp_path / "work")
-    assert result["ok"] is True
-    deck = (tmp_path / "work" / "top.cir").read_text()
-    assert "method=trap" in deck
-    assert "method=gear" not in deck
-
-
-def test_run_abort_retry_is_bounded(tmp_path: Path):
+def test_run_does_not_retry_after_abort(tmp_path: Path):
+    # averif never rewrites simulation parameters: an aborted run fails in
+    # one attempt with the deck exactly as rendered (no method flip, no gmin).
     sim = NgspiceSimulator(binary=str(_fake_ngspice_counting(tmp_path, abort_first=99)))
-    rendered = Rendered(text="* deck\n.control\nrun\n.endc\n.end\n", filename="top.cir")
+    deck = "* deck\n.control\nrun\n.endc\n.end\n"
+    rendered = Rendered(text=deck, filename="top.cir")
     result = sim.run(rendered, tmp_path / "work")
     assert result["ok"] is False
-    assert (tmp_path / "invocations.txt").read_text() == "3"
-    assert "retrying with method=gear" in result["log"]
-    assert "gmin=1e-11" in result["log"]
+    assert (tmp_path / "invocations.txt").read_text() == "1"
+    assert "retrying" not in result["log"]
+    assert (tmp_path / "work" / "top.cir").read_text() == deck
 
 
 def test_run_no_retry_when_clean(tmp_path: Path):

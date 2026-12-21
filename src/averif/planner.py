@@ -47,6 +47,8 @@ class Condition:
     axes: dict[str, Any]
     # From MonteCarlo.variations when ``mc`` is set; None for non-MC conditions.
     mc_variations: str | None = None
+    # MonteCarlo.seed when the user set one; None for non-MC conditions.
+    mc_seed: int | None = None
 
     def key(self, fn: Callable, static_args: dict[str, Any] | None = None) -> tuple:
         static = static_args or {}
@@ -58,6 +60,7 @@ class Condition:
             self.corner,
             self.mc,
             self.mc_variations,
+            self.mc_seed,
             arg_items,
             param_items,
         )
@@ -349,6 +352,7 @@ def expand_conditions(
 
     samples = range(1, check.mc.samples + 1) if check.mc is not None else (None,)
     mc_variations = check.mc.variations if check.mc is not None else None
+    mc_seed = check.mc.seed if check.mc is not None else None
     expanded: list[Condition] = []
     for corner, mc, point in itertools.product(corners, samples, points):
         params = dict(design.parameters)
@@ -378,6 +382,7 @@ def expand_conditions(
                 args=args,
                 axes=axis_values,
                 mc_variations=mc_variations if mc is not None else None,
+                mc_seed=mc_seed if mc is not None else None,
             )
         )
     return expanded
@@ -529,6 +534,7 @@ def dependency_condition(design: Design, parent: Condition, measure_fn: Callable
         args=args,
         axes=axes,
         mc_variations=parent.mc_variations if mc is not None else None,
+        mc_seed=parent.mc_seed if mc is not None else None,
     )
 
 
