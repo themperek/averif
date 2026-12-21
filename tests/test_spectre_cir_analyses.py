@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from averif.sim.spectre import _DC_OP, _DC_OP_INFO, _cir_analysis_to_spectre, _maybe_wrap_montecarlo
 
 
@@ -35,6 +37,23 @@ def test_noise_referred_to_a_source(tmp_path: Path):
 def test_op_and_ac(tmp_path: Path):
     assert _translate(tmp_path, ".op\n", "dcop") == [_DC_OP, _DC_OP_INFO]
     assert _translate(tmp_path, ".ac dec 10 1 1G\n", "ac") == [_DC_OP, "ac ac start=1 stop=1G dec=10"]
+    assert "homotopy" not in _DC_OP
+    assert "maxiters" not in _DC_OP
+
+
+def test_malformed_ac_raises_instead_of_inventing_a_sweep(tmp_path: Path):
+    with pytest.raises(RuntimeError, match="unsupported .ac"):
+        _translate(tmp_path, ".ac lin 5 1 10\n", "ac")
+
+
+def test_tran_without_stop_or_tstop_raises(tmp_path: Path):
+    with pytest.raises(RuntimeError, match="stop"):
+        _translate(tmp_path, ".tran 1p\n", "tran_hit")
+
+
+def test_malformed_noise_raises(tmp_path: Path):
+    with pytest.raises(RuntimeError, match="unsupported .noise"):
+        _translate(tmp_path, ".noise v(out)\n", "noise")
 
 
 def test_montecarlo_keeps_options_outside_the_block():

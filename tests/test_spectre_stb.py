@@ -23,6 +23,8 @@ def _minimal_request(tmp_path: Path, save: tuple[str, ...], resolved: dict[str, 
     dut.write_text(".subckt x a\n.ends\n", encoding="utf-8")
     corner = tmp_path / "tt.scs"
     corner.write_text("simulator lang=spectre\n", encoding="utf-8")
+    ac = tmp_path / "ac.cir"
+    ac.write_text(".ac dec 10 1 1G\n", encoding="utf-8")
     return SimRequest(
         analysis="ac",
         testbench=tb,
@@ -32,6 +34,7 @@ def _minimal_request(tmp_path: Path, save: tuple[str, ...], resolved: dict[str, 
         save=save,
         resolved=resolved or {},
         corner="tt",
+        analysis_template=ac,
     )
 
 

@@ -27,8 +27,7 @@ from averif.units import format_compact
 # Bump when deck rendering or failure classification changes: the tag is part
 # of the sim hash, so a bump invalidates cached sims judged by the old rules
 # (e.g. ngspice runs that aborted mid-analysis but exited 0 with a raw file).
-VERSION_TAG = "ngspice-osdi-mc-4"
-MC_SEED_BASE = 42
+VERSION_TAG = "ngspice-osdi-mc-5"
 
 _NOISE_LINE = re.compile(r"(?im)^\s*\.noise\b")
 _OP_LINE = re.compile(r"(?im)^\s*\.op\b")
@@ -45,46 +44,6 @@ _FATAL_LOG_MARKERS = (
     "simulation(s) aborted",
     "timestep too small",
 )
-# Subset of fatal markers that an integration-method change can sidestep:
-# ngspice aborts a transient (timestep irrecoverable) yet exits 0, and whether
-# a given deck aborts is chaotic in the integration method (trap vs gear).
-_ABORT_LOG_MARKERS = ("simulation(s) aborted", "timestep too small")
-_METHOD_VALUE = re.compile(r"(?i)\bmethod\s*=\s*([a-z]+)")
-
-
-def _deck_method(deck_text: str) -> str | None:
-    """Integration method named by the deck's `.option` lines, if any."""
-    for line in deck_text.splitlines():
-        if line.strip().lower().startswith(".option"):
-            match = _METHOD_VALUE.search(line)
-            if match:
-                return match.group(1).lower()
-    return None
-
-
-def _with_retry_options(deck_text: str, *, method: str, gmin_floor: bool) -> str:
-    """Deck with the integration method set to `method` (rewritten in place
-    when the deck already selects one, else inserted before `.control`),
-    optionally plus a gmin floor line."""
-    lines = deck_text.splitlines()
-    replaced = False
-    for idx, line in enumerate(lines):
-        if line.strip().lower().startswith(".option") and _METHOD_VALUE.search(line):
-            lines[idx] = _METHOD_VALUE.sub(f"method={method}", line)
-            replaced = True
-    extra = [] if replaced else [f".option method={method}"]
-    if gmin_floor:
-        extra.append(".option gmin=1e-11")
-    if extra:
-        for idx, line in enumerate(lines):
-            if line.strip().lower().startswith(".control"):
-                lines[idx:idx] = extra
-                break
-        else:
-            lines.extend(extra)
-    return "\n".join(lines) + "\n"
-
-
 def resolve_ngspice_binary(binary: str = "ngspice") -> str:
     """Resolve ngspice from PATH, then the active interpreter prefix."""
     if Path(binary).is_file():
@@ -109,13 +68,14 @@ class NgspiceSimulator:
         binary: str = "ngspice",
         *,
         options: dict[str, Any] | None = None,
-        num_threads: int = 1,
+        num_threads: int | None = None,
     ):
         self.binary = resolve_ngspice_binary(binary)
         self.options: dict[str, str] = {
             str(key): str(val) for key, val in (options or {}).items()
         }
-        self.num_threads = max(1, int(num_threads))
+        # None = ngspice's own default; only a user-configured value is applied.
+        self.num_threads = None if num_threads is None else max(1, int(num_threads))
 
     def version(self) -> str:
         if not Path(self.binary).is_file() and not shutil.which(self.binary):
@@ -159,7 +119,9 @@ class NgspiceSimulator:
         self.check_supported(request)
 
         params = dict(request.params)
-        temperature = request.temperature if request.temperature is not None else params.get("temperature", 27.0)
+        # None when the user supplied no temperature: no TEMP line is emitted
+        # and ngspice's own default applies.
+        temperature = request.temperature if request.temperature is not None else params.get("temperature")
         values = substitution_values(request, temperature)
 
         tb_text = substitute(
@@ -197,7 +159,10 @@ class NgspiceSimulator:
         control: list[str] = [".control"]
         # ngspice's own default is num_threads=8 and it calls omp_set_num_threads,
         # which overrides OMP_NUM_THREADS. Parallelism across sims is max_jobs.
-        control.append(f"set num_threads={self.num_threads}")
+        # Emit only when the user configured num_threads; otherwise ngspice's
+        # default applies.
+        if self.num_threads is not None:
+            control.append(f"set num_threads={self.num_threads}")
         for osdi in osdi_files:
             # ngspice treats quotes as part of the path; keep pre_osdi unquoted.
             control.append(f"pre_osdi {osdi}")
@@ -208,13 +173,17 @@ class NgspiceSimulator:
             control.append("show > raw/oppoint.txt")
         control.extend([f"write raw/{raw_name}", "quit", ".endc"])
 
-        option_lines = [f".option TEMP={float(temperature):.6g}"]
+        option_lines: list[str] = []
+        if temperature is not None:
+            option_lines.append(f".option TEMP={float(temperature):.6g}")
         if self.options:
             extra = " ".join(f"{key}={val}" for key, val in sorted(self.options.items()))
             option_lines.append(f".option {extra}")
-        # Seed agauss()/gauss() so sample i is stable across bisect trials.
-        if request.mc is not None:
-            option_lines.append(f".option seed={MC_SEED_BASE + max(int(request.mc), 1)}")
+        # Seed agauss()/gauss() only when the user set MonteCarlo.seed, so
+        # sample i is stable across bisect trials; otherwise ngspice's RNG
+        # default applies.
+        if request.mc is not None and request.mc_seed is not None:
+            option_lines.append(f".option seed={request.mc_seed + max(int(request.mc), 1)}")
 
         lines = [
             "* Generated by averif sim/ngspice.py — do not edit",
@@ -258,51 +227,35 @@ class NgspiceSimulator:
             }
 
         env = os.environ.copy()
-        # Match [simulator.ngspice].num_threads. ngspice is linked with OpenMP
-        # and otherwise starts several threads; max_jobs is the other axis.
-        threads = str(self.num_threads)
-        env["OMP_NUM_THREADS"] = threads
-        env["OMP_THREAD_LIMIT"] = threads
+        # Match [simulator.ngspice].num_threads when the user configured it.
+        # ngspice is linked with OpenMP and otherwise starts several threads;
+        # max_jobs is the other axis. When unset, leave ngspice's own default
+        # alone (including not inheriting a thread pin from this process).
+        if self.num_threads is not None:
+            threads = str(self.num_threads)
+            env["OMP_NUM_THREADS"] = threads
+            env["OMP_THREAD_LIMIT"] = threads
+        else:
+            env.pop("OMP_NUM_THREADS", None)
+            env.pop("OMP_THREAD_LIMIT", None)
         cmd = [self.binary, "-b", "-o", str(Path(work_dir) / "sim.log"), str(deck_path)]
 
+        # Single attempt, deck exactly as rendered. averif never rewrites
+        # simulation parameters (integration method, gmin, tolerances, ...):
+        # those belong to the user's deck or [simulator.ngspice].options.
         # ngspice can abort a transient mid-analysis (timestep too small) yet
-        # exit 0 with a truncated .raw. Whether a deck aborts is chaotic in
-        # the integration method, while converged waveforms agree between
-        # methods (trap vs gear) to well under a percent — so on an abort,
-        # retry up to twice: first with the other method, then with that
-        # method plus a gmin floor. Only abort markers trigger a retry.
-        deck_text = deck_path.read_text(encoding="utf-8")
-        retry_method = "trap" if _deck_method(deck_text) == "gear" else "gear"
-        notes: list[str] = []
-        returncode = 0
-        log = ""
-        for attempt in range(3):
-            returncode, log = run_sim_process(
-                cmd, work_dir=Path(work_dir), env=env, timeout=600
-            )
-            if returncode == 124 and "timed out" in log.lower():
-                return {
-                    "ok": False,
-                    "returncode": 124,
-                    "log": f"ngspice {log}",
-                    "raw_dir": raw_dir,
-                }
-            aborted = any(marker in log.lower() for marker in _ABORT_LOG_MARKERS)
-            if not aborted or attempt == 2:
-                break
-            deck_path.write_text(
-                _with_retry_options(
-                    deck_text, method=retry_method, gmin_floor=attempt == 1
-                ),
-                encoding="utf-8",
-            )
-            for stale in raw_dir.glob("*.raw"):
-                stale.unlink()
-            notes.append(
-                f"[averif] ngspice aborted on attempt {attempt + 1}; "
-                f"retrying with method={retry_method}"
-                + (" and gmin=1e-11" if attempt == 1 else "")
-            )
+        # exit 0 with a truncated .raw; the fatal-marker check below counts
+        # such a run as failed rather than a clean-looking waveform.
+        returncode, log = run_sim_process(
+            cmd, work_dir=Path(work_dir), env=env, timeout=600
+        )
+        if returncode == 124 and "timed out" in log.lower():
+            return {
+                "ok": False,
+                "returncode": 124,
+                "log": f"ngspice {log}",
+                "raw_dir": raw_dir,
+            }
         raw_files = list(raw_dir.glob("*.raw"))
         log_l = log.lower()
         fatal = any(marker in log_l for marker in _FATAL_LOG_MARKERS)
@@ -310,7 +263,7 @@ class NgspiceSimulator:
         return {
             "ok": ok,
             "returncode": returncode,
-            "log": "\n".join([*notes, log]) if notes else log,
+            "log": log,
             "raw_dir": raw_dir,
             "analyses": {path.stem: str(path) for path in raw_files},
         }
@@ -429,17 +382,13 @@ def _analysis_block(request: SimRequest, values: dict[str, str]) -> str:
     template = request.analysis_template
     if template is not None and template.is_file() and template.suffix.lower() == ".cir":
         return substitute(template.read_text(encoding="utf-8"), values, source=str(template))
-    return _default_analysis(request.analysis)
-
-
-def _default_analysis(analysis: str) -> str:
-    if analysis in ("dcop", "dc", "op"):
+    # Parameter-free name mapping only; averif does not invent sweep ranges.
+    if request.analysis in ("dcop", "dc", "op"):
         return ".op"
-    if analysis == "ac":
-        return ".ac dec 10 1 1G"
-    if analysis == "tran" or analysis.startswith("tran_"):
-        return ".tran 1p 1.5n"
-    raise RuntimeError(f"ngspice adapter has no analysis mapping for {analysis!r}")
+    raise RuntimeError(
+        f"ngspice adapter: no analysis template for {request.analysis!r}; "
+        f"provide analyses/{request.analysis}.cir in the project"
+    )
 
 
 def _raw_filename(analysis: str) -> str:
@@ -557,6 +506,9 @@ def _aliases(net: str) -> list[str]:
 
 
 def get_simulator(
-    binary: str = "ngspice", *, options: dict[str, Any] | None = None
+    binary: str = "ngspice",
+    *,
+    options: dict[str, Any] | None = None,
+    num_threads: int | None = None,
 ) -> NgspiceSimulator:
-    return NgspiceSimulator(binary=binary, options=options)
+    return NgspiceSimulator(binary=binary, options=options, num_threads=num_threads)

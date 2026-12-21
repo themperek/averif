@@ -37,7 +37,9 @@ class ProjectConfig(BaseModel):
     slots_dir: str = "~/.averif/slots"
     ngspice_binary: str = "ngspice"
     ngspice_options: dict[str, str] = Field(default_factory=dict)
-    ngspice_num_threads: int = 1
+    # None when [simulator.ngspice].num_threads is unset: ngspice's own
+    # default applies and averif emits no thread setting.
+    ngspice_num_threads: int | None = None
     spectre_binary: str = "spectre"
     spectre_options: dict[str, str] = Field(default_factory=dict)
     spectre_rawfmt: str = "psfbin"
@@ -182,8 +184,12 @@ def load_project_config(root: Path) -> ProjectConfig:
         slots_dir=str(simulator.get("slots_dir", "~/.averif/slots")),
         ngspice_binary=str(ngspice.get("binary", "ngspice")),
         ngspice_options=_options_map(path, ngspice, "simulator.ngspice"),
-        ngspice_num_threads=_positive_int(
-            path, ngspice.get("num_threads", 1), "simulator.ngspice.num_threads"
+        ngspice_num_threads=(
+            None
+            if ngspice.get("num_threads") is None
+            else _positive_int(
+                path, ngspice.get("num_threads"), "simulator.ngspice.num_threads"
+            )
         ),
         spectre_binary=str(spectre.get("binary", "spectre")),
         spectre_options=_options_map(path, spectre, "simulator.spectre"),

@@ -123,6 +123,12 @@ class MonteCarlo:
     variations=…``). Default ``mismatch`` = local device mismatch only.
     ngspice currently supports ``mismatch`` only (via the ``mc`` corner);
     ``process`` / ``all`` raise at render time on that engine.
+
+    ``seed`` (default 42) is emitted to the simulator as the base seed,
+    pinning sample *i* to a stable realization across bisect trials and
+    reruns — one process per sample cannot draw distinct samples from the
+    simulator RNG default alone. Set ``seed=None`` to leave the simulator
+    RNG untouched (samples may then repeat across processes).
     """
 
     samples: int
@@ -132,6 +138,7 @@ class MonteCarlo:
     cpk: bool = False
     ci: float | None = 0.95
     variations: str = "mismatch"
+    seed: int | None = 42
 
     def __post_init__(self) -> None:
         if self.samples < 1:
@@ -143,6 +150,8 @@ class MonteCarlo:
                 f"MonteCarlo.variations must be one of {sorted(MC_VARIATIONS)}, "
                 f"got {self.variations!r}"
             )
+        if self.seed is not None and self.seed < 0:
+            raise PlanError(f"MonteCarlo.seed must be >= 0, got {self.seed!r}")
 
 
 @dataclass

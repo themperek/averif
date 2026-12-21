@@ -255,7 +255,7 @@ averif/
       base.py              Simulator protocol (render, run, dataset, list_signals, check_supported), SimRequest, Rendered
       common.py            Shared adapter helpers (substitution, signal lookup, broadcast, log merge, npz waves)
       fake.py              FakeSimulator implementing Simulator (opt-in analytic stand-in)
-      ngspice.py           ngspice adapter (.cir rendering, generic *.osdi discovery, .raw reader, seeded MC)
+      ngspice.py           ngspice adapter (.cir rendering, generic *.osdi discovery, .raw reader, Monte Carlo)
       spectre.py           Spectre adapter (mixed .scs/.cir rendering, configurable options/rawfmt, psfbin via psf-parser)
       psf/                 Spectre PSF helpers (pip psf-parser + ascii fallback)
     lib/                   Built-in measures (section 15)
@@ -330,7 +330,7 @@ slots_dir = "~/.averif/slots"   # Cross-process flock directory
 
 [simulator.ngspice]
 binary = "ngspice"
-num_threads = 1                 # OpenMP threads inside one ngspice (default 1)
+num_threads = 1                 # OpenMP threads inside one ngspice (only emitted when set)
 options = { reltol = "1e-4", abstol = "1e-12" }
 
 [simulator.spectre]
@@ -697,7 +697,7 @@ without launching any simulator by running each measure once in **trace mode**:
   upstream dependencies finish, prioritizing `SearchNode` bisection steps so
   dependent sweeps unblock quickly.
 - **Monte Carlo bisection pinning:** When a `MonteCarlo(samples=N)` check calls
-  `ctx.bisect(...)`, the planner expands `N` independent `SearchNode`s (`mc_index = 1..N`). Every trial simulation inside sample `i` passes `(seed, mc_first=i, mc_runs=1)` to the simulator adapter so all bisection trials for sample `i` evaluate the exact same random mismatch realization. Non-adaptive MC measures run in batch chunks (`mc_first`, `mc_runs=chunk`).
+  `ctx.bisect(...)`, the planner expands `N` independent `SearchNode`s (`mc_index = 1..N`). Every trial simulation inside sample `i` passes `(seed, mc_first=i, mc_runs=1)` to the simulator adapter so all bisection trials for sample `i` evaluate the exact same random mismatch realization (`MonteCarlo.seed` defaults to 42; `seed=None` leaves the simulator RNG to itself). Non-adaptive MC measures run in batch chunks (`mc_first`, `mc_runs=chunk`).
 - **Cross-process license slots (`executor/slots.py`):** Acquires one of
   `max_jobs` lock files (`slot-00.lock` .. `slot-NN.lock`) in `slots_dir` using
   `fcntl.flock` before launching a simulator subprocess and releases it on exit.
@@ -1019,20 +1019,23 @@ sets `provenance.synthetic: true`.
 - **OSDI & options:** Automatically discovers all `*.osdi` files next to the
   PDK corner (or in `AVERIF_OSDI_DIR`) and emits `pre_osdi` commands. Emits
   `.option k=v` from `[simulator.ngspice].options` in `project.toml`.
-- **Threads:** Each ngspice runs `set num_threads=N` with `OMP_NUM_THREADS` and
-  `OMP_THREAD_LIMIT` set to the same `N`. `N` is `[simulator.ngspice].num_threads`
-  (default 1). ngspice's own default is 8 and it overrides `OMP_NUM_THREADS`.
-  Parallelism across simulations comes from `max_jobs`.
-- **Seeded Monte Carlo:** Uses `.option seed=<seed>` with deterministic `reset`
-  stepping inside `.control` so `agauss()` draws exact per-sample realizations
-  (including `mc_first=i, mc_runs=1` for bisection pinning).
+- **Threads:** Only when `[simulator.ngspice].num_threads` is set does each
+  ngspice run `set num_threads=N` with `OMP_NUM_THREADS` and
+  `OMP_THREAD_LIMIT` set to the same `N`. Unset, ngspice's own default (8)
+  applies untouched. Parallelism across simulations comes from `max_jobs`.
+- **Monte Carlo seed:** `.option seed=<MonteCarlo.seed + sample>` pins
+  `agauss()` draws to per-sample realizations (including `mc_first=i,
+  mc_runs=1` for bisection pinning; without a seed line every one-process-per-
+  sample run would draw the same first value). The seed is a visible
+  `MonteCarlo` API default (42) the user can override or disable with
+  `seed=None` to leave the simulator RNG untouched.
 - **Aborted transients:** ngspice can abort a transient mid-analysis
   (`Timestep too small`, `run simulation(s) aborted`) yet exit 0 with a
   truncated `.raw`. Log markers classify such runs as failed — never as a
-  clean "no event" waveform. Because abort-or-complete is chaotic in the
-  integration method while converged results agree to <1%, an aborted run
-  retries twice (other method trap↔gear, then plus `gmin=1e-11`) before
-  failing; retry notes land in `sim.log`.
+  clean "no event" waveform — and the check ends `NOT_EVALUATED`. averif
+  runs the deck exactly once, as rendered: it never rewrites simulation
+  parameters (integration method, gmin, tolerances). Convergence choices
+  belong to the user, in their analysis deck or `[simulator.ngspice].options`.
 - **Routing:** `averif plan` labels `.cir` benches with `[simulator].default`
   and `.scs` benches (such as `stb.scs`) with `spectre`. A run uses the
   `--sim` engine for every check it evaluates. Under `--sim ngspice`, a
@@ -1071,7 +1074,13 @@ sets `provenance.synthetic: true`.
   a lightweight `psfascii` fallback.
 - **Spectre extensions:** Supports `stb` (always isolated in its own request
   because `iprobe` modifies loop loading), `montecarlo` (`numruns`, `firstrun`,
-  `seed`, `variations=mismatch`), and shared `ahdl/` Verilog-A compilation cache.
+  `seed` from `MonteCarlo.seed`, `variations=mismatch`), and shared
+  `ahdl/` Verilog-A compilation cache. The `simulatorOptions` statement carries
+  only user-configured `[simulator.spectre].options`, an explicitly supplied
+  temperature, and the `rawfmt` output plumbing Spectre requires for PSF capture;
+  the generated DC operating point carries no homotopy aids, and analyses without
+  a user template are not invented — Spectre defaults apply wherever the user
+  supplied nothing.
 
 ---
 

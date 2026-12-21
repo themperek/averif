@@ -78,7 +78,7 @@ Key `spec.check(...)` options:
 | `points` | Explicit list of co-varying condition dicts (`[{"vdd": "1.1", "temp": "125"}, ...]`) |
 | `fixed` | Constant parameter/argument overrides held across all points of this check |
 | `worst` | Aggregation over conditions: `"min"`, `"max"`, `"maxabs"`, or `"all"`. Inferred from `limit` when omitted (`gt`/`ge` → `"min"`, `lt`/`le` → `"max"`, `in_range` → `"all"`) |
-| `mc` | `MonteCarlo(samples=N, stat="std"\|"mean"\|"min"\|"max"\|"mean+3std", variations="mismatch"\|"process"\|"all")` |
+| `mc` | `MonteCarlo(samples=N, stat="std"\|"mean"\|"min"\|"max"\|"mean+3std", variations="mismatch"\|"process"\|"all", seed=42)` — `seed` defaults to 42 (per-sample pinning); set `seed=None` for the simulator RNG default |
 | `requires` | Companion `Check` objects (or IDs). If any fails or is `NOT_EVALUATED`, this check becomes `NOT_USABLE` |
 | `tags` | Intent labels for filtering (`--profile smoke` → `{smoke}`, `opt` → `{smoke, opt}`, `signoff` → all checks; or `--tags ...`) |
 | `informative`, `status` | `informative=True` reports a value without failing the verdict; `status="proposed"` flags provisional requirements |
@@ -105,13 +105,13 @@ slots_dir = "~/.averif/slots"
 
 [simulator.ngspice]
 binary = "ngspice"
-num_threads = 1                 # threads inside one ngspice; cores ≈ max_jobs × this
+num_threads = 1                 # threads inside one ngspice; cores ≈ max_jobs × this (omit for ngspice default)
 options = { reltol = "1e-4", abstol = "1e-12" }
 
 [simulator.spectre]
 binary = "spectre"
 rawfmt = "psfbin"               # or "psfascii"
-options = { reltol = "1e-5", vabstol = "1e-8", iabstol = "1e-13" }
+options = { reltol = "1e-5", vabstol = "1e-8", iabstol = "1e-13" }  # only these are emitted; omit keys for Spectre defaults
 
 [corners]
 default = ["tt"]
