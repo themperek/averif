@@ -787,7 +787,9 @@ waves/
 
 ### 10.3 `results.parquet` schema
 
-One row per `(measure, condition, design, invocation)`:
+One row per `(check, measure, condition, design, invocation)`. Checks with
+identical measure inputs share one evaluation, but each gets its own row for
+grading. Repeated `ctx.need` calls for those inputs share one row with `check=""`.
 
 | Column | Type | Meaning |
 | :--- | :--- | :--- |
