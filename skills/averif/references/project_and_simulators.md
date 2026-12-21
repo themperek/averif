@@ -25,25 +25,35 @@ name = "my_amp"
 
 [simulator]
 default = "ngspice"          # ngspice | spectre | fake
+max_jobs = 1                 # shared concurrency limit
+slots_dir = "~/.averif/slots"
+timeout = 600                # seconds per process; 0 disables averif's limit
+
+[simulator.spectre]
+# license_check = "./check_license.sh"
+# license_check_timeout = 1800
 
 [corners]
 default = ["tt"]
-[corners.files]              # single path, or per-simulator table
-tt = { ngspice = "models/tt.cir", spectre = "models/tt.scs" }
-ss = { ngspice = "models/ss.cir", spectre = "models/ss.scs" }
-ff = { ngspice = "models/ff.cir", spectre = "models/ff.scs" }
-# Or portable .cir shared by both simulators:
-# nominal = "models/nominal.cir"
+[corners.files]              # use portable .cir paths here if shared
+tt = "models/tt.scs"
+ss = "models/ss.scs"
+ff = "models/ff.scs"
+
+[corners.ngspice.files]      # omit when both engines use the same files
+tt = "models/tt.cir"
+ss = "models/ss.cir"
+ff = "models/ff.cir"
 
 [store]
 path = "store"
-
-[slots]
-slots_dir = "~/.averif/slots"
-[slots.limits]
-ngspice = 8
-spectre = 1
 ```
+
+### Simulator failures and timeouts
+
+- **Convergence:** averif runs each ngspice deck once. An abort leaves dependent checks `NOT_EVALUATED`; averif never retries with a different integration method or `gmin`. Set convergence options explicitly in the analysis deck or the simulator's `options` table. Unset tuning options and `[simulator.ngspice].num_threads` retain simulator defaults.
+- **Process timeout:** `[simulator].timeout` defaults to 600 seconds. Spectre adds its native license queue allowance (`AVERIF_SPECTRE_LICENSE_WAIT`, default 1800 seconds) to a nonzero limit. Setting `timeout = 0` disables averif's process deadline, not Spectre's queue limit.
+- **Optional Spectre license check:** before an uncached launch, averif runs the trusted `license_check` executable from the project root without arguments. Exit `0` launches the job, `1` releases the slot and retries, and any other exit fails the job. `license_check_timeout` is a separate budget (default 1800 seconds) from the first probe through retries. A missing script, a probe exceeding 10 seconds, or an expired budget leaves dependent checks `NOT_EVALUATED`. The hook does not reserve a license.
 
 ## `design.toml`
 
