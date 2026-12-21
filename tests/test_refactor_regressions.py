@@ -631,6 +631,48 @@ def test_public_python_api_and_figure_context_waves_for(tmp_path: Path, monkeypa
     assert len(sweep_res.scorecard["sensitivity"]) == 2
 
 
+def test_proposed_requirements_in_scorecards(tmp_path: Path):
+    import yaml
+
+    from averif.checks import aggregate_checks, verdict_of
+    from averif.report import write_scorecard
+    from averif.spec import Spec
+
+    @measure(unit="V")
+    def voltage(_ctx) -> float:
+        return 1.2
+
+    spec = Spec("Supply")
+    spec.check(id="A", text="Target", measure=voltage, limit=lt("1.4 V"), status="proposed")
+    spec.check(id="B", text="Stretch", measure=voltage, limit=lt("1.25 V"), status="proposed")
+    spec.check(id="C", text="Maximum", measure=voltage, limit=lt("1.5 V"))
+    rows = [
+        {"check": check.id, "status": "ok", "value": value, "corner": corner, "axes": {}, "simulator": "fake"}
+        for check in spec.checks
+        for corner, value in [("ss", 1.2), ("ff", 1.3)]
+    ]
+    summary = aggregate_checks(spec.checks, rows)
+    document = build_scorecard(
+        invocation="inv", project="demo", design_name="supply", design_hash="abc",
+        parameters={}, summarized=summary, verdict=verdict_of(spec.checks, summary),
+        engine="fake", git_commit="", git_dirty=False, n_simulated=2,
+    )
+    write_scorecard(tmp_path, document)
+    card = yaml.safe_load((tmp_path / "scorecard.yaml").read_text())
+    assert card["verdict"] == "FAIL"
+    assert card["counts"]["proposed"] == 2
+    assert card["counts"]["total"] == 3
+    assert [(c["requirement_status"], c["status"]) for c in card["checks"]] == [
+        ("proposed", "PASS"), ("proposed", "FAIL"), ("confirmed", "PASS"),
+    ]
+    text = (tmp_path / "scorecard.md").read_text()
+    assert "of which 2 proposed" in text
+    assert "| **A** | **(proposed)** Target |" in text
+    assert "| **B** | **(proposed)** Stretch |" in text
+    assert "- **B** FAIL: **(proposed)** Stretch" in text
+    assert "| **C** | Maximum |" in text
+
+
 def test_in_range_limit_never_false_passes_on_low_corner():
     from averif.checks import aggregate_checks
     from averif.measure import measure

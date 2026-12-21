@@ -48,6 +48,7 @@ def build_scorecard(
 ) -> dict[str, Any]:
     counts = {
         "total": len(summarized),
+        "proposed": sum(item.get("requirement_status") == "proposed" for item in summarized),
         "passed": sum(item["status"] == "PASS" for item in summarized),
         "failed": sum(item["status"] == "FAIL" for item in summarized),
         "not_evaluated": sum(item["status"] == "NOT_EVALUATED" for item in summarized),
@@ -145,6 +146,8 @@ def render_markdown(document: dict[str, Any]) -> str:
     design = document["design"]["name"]
     verdict = document["verdict"]
     counts = document["counts"]
+    proposed = counts.get("proposed", 0)
+    proposed_note = f" (of which {proposed} proposed)" if proposed else ""
     provenance = document.get("provenance") or {}
     shown = verdict
     if provenance.get("synthetic") or provenance.get("engine") == "fake":
@@ -168,7 +171,7 @@ def render_markdown(document: dict[str, Any]) -> str:
             (
                 f"- **Summary:** {counts.get('passed', 0)} PASS, {counts.get('failed', 0)} FAIL, "
                 f"{counts.get('not_evaluated', 0)} NOT EVALUATED, {counts.get('not_usable', 0)} NOT USABLE, "
-                f"{counts.get('info', 0)} INFO"
+                f"{counts.get('info', 0)} INFO{proposed_note}"
             ),
             "",
         ]
@@ -235,7 +238,7 @@ def render_markdown(document: dict[str, Any]) -> str:
             if item["status"] == "NOT_EVALUATED" and item.get("n_points"):
                 count = f" ({item.get('n_bad', 0)}/{item['n_points']})"
             extra = f" — {reason}" if reason else ""
-            lines.append(f"- **{item['id']}** {item['status']}{count}: {item['text']}{extra}")
+            lines.append(f"- **{item['id']}** {item['status']}{count}: {_requirement_text(item)}{extra}")
     figures = document.get("figures") or []
     if figures:
         lines.extend(["", "## Figures", ""])
@@ -258,6 +261,11 @@ def render_markdown(document: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _requirement_text(item: dict[str, Any]) -> str:
+    prefix = "**(proposed)** " if item.get("requirement_status") == "proposed" else ""
+    return f"{prefix}{item['text']}"
+
+
 def _overview_table(items: list[dict[str, Any]], *, value_header: str) -> list[str]:
     lines = [
         f"| Status | ID | Requirement | Simulator | {value_header} | Limit | Margin | Worst Condition |",
@@ -270,7 +278,7 @@ def _overview_table(items: list[dict[str, Any]], *, value_header: str) -> list[s
         limit_text = f"`{item['limit']}`" if item.get("limit") else "—"
         worst = _format_condition(item.get("worst_condition") or {})
         lines.append(
-            f"| **{item['status']}** | **{item['id']}** | {item['text']} | `{item.get('simulator', '')}` | "
+            f"| **{item['status']}** | **{item['id']}** | {_requirement_text(item)} | `{item.get('simulator', '')}` | "
             f"**{measured}** | {limit_text} | {margin_text} | {worst} |"
         )
     return lines

@@ -310,6 +310,13 @@ def test_overview_names_worst_and_extreme():
     assert "| Worst |" in text
     assert "### Informative" in text
     assert "| Extreme |" in text
+    assert "proposed" not in text
+
+    # Explicit confirmed requirements render just like legacy scorecards.
+    document["counts"]["proposed"] = 0
+    for check in document["checks"]:
+        check["requirement_status"] = "confirmed"
+    assert render_markdown(document) == text
 
 
 def test_set_label_refuses_to_retarget_without_force(tmp_path: Path):
