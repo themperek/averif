@@ -298,6 +298,35 @@ def test_simulator_timeout(tmp_path: Path, monkeypatch, sim, setting, seconds):
     assert launch.call_args.kwargs["timeout"] == seconds
 
 
+@pytest.mark.parametrize("setting", [
+    'license_check = " "', 'license_check = ["script"]', "license_check_timeout = 0",
+    "license_check_timeout = -1", "license_check_timeout = true", "license_check_timeout = 1.5",
+])
+def test_invalid_license_check(tmp_path: Path, setting: str):
+    from averif.config import load_project_config
+    from averif.errors import ConfigError
+
+    (tmp_path / "project.toml").write_text(f'[project]\nname = "test"\n[simulator.spectre]\n{setting}\n')
+    with pytest.raises(ConfigError, match="license_check"):
+        load_project_config(tmp_path)
+
+
+def test_license_check_is_opt_in_and_spectre_only(tmp_path: Path):
+    from averif.config import load_project_config
+    from averif.executor.license import LicenseCheck
+
+    path = tmp_path / "project.toml"
+    path.write_text('[project]\nname = "test"\n')
+    assert LicenseCheck.for_simulator(load_project_config(tmp_path), "spectre") is None
+    path.write_text(path.read_text() + '[simulator.spectre]\nlicense_check = "./check license.sh"\n')
+    config = load_project_config(tmp_path)
+    assert LicenseCheck.for_simulator(config, "ngspice") is None
+    assert LicenseCheck.for_simulator(config, "fake") is None
+    assert LicenseCheck.for_simulator(config, "spectre") == LicenseCheck(
+        tmp_path / "check license.sh", tmp_path, 1800
+    )
+
+
 def test_config_and_design_reject_unknown_keys(tmp_path: Path):
     from averif.config import load_project_config
     from averif.design import load_design

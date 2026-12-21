@@ -13,6 +13,7 @@ from typing import Any
 from averif.config import NOMINAL_CORNER, ProjectConfig, load_project_config
 from averif.design import Design, load_design
 from averif.errors import AverifError, PlanError
+from averif.executor.license import LicenseCheck
 from averif.executor.sim_runner import SimExecutor
 from averif.executor.slots import SlotPool
 from averif.measure import DependencyNotReady, Wave
@@ -121,7 +122,10 @@ def simulate(
 
     store = RunStore(config.store_path)
     slots = SlotPool(config.slots_dir, config.max_jobs)
-    executor = SimExecutor(adapter=adapter, store=store, slots=slots, simulate=True)
+    executor = SimExecutor(
+        adapter=adapter, store=store, slots=slots,
+        license_check=LicenseCheck.for_simulator(config, adapter.name),
+    )
     leaf = wave_leaf(analysis=analysis, corner=chosen, mc=mc, extras=overrides)
 
     def _lazy_wave_dir() -> Path:

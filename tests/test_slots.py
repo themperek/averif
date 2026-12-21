@@ -3,15 +3,140 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
+from averif.executor.license import LicenseCheck
+from averif.executor.sim_runner import SimExecutor
 from averif.executor.slots import SlotPool, resolve_max_jobs
+from averif.measure import DependencyNotReady
 from averif.planner import LoadedProject
 from averif.runner import Engine, new_invocation
+from averif.sim.base import Rendered, SimRequest
+from averif.store.runs import RunStore
+
+
+@pytest.fixture
+def gated_run(tmp_path, monkeypatch):
+    monkeypatch.delenv("AVERIF_MAX_JOBS", raising=False)
+    store = RunStore(tmp_path / "store")
+    slots = SlotPool(tmp_path / "slots", 1)
+    script = tmp_path / "check license.sh"
+    adapter = Mock(version_tag="test")
+    adapter.name = "spectre"
+    adapter.version.return_value = "test"
+    adapter.render.return_value = Rendered("test\n", "top.scs")
+    adapter.dataset.return_value = {}
+    executor = SimExecutor(
+        adapter=adapter, store=store, slots=slots, events=Mock(),
+        license_check=LicenseCheck(script, tmp_path, 12),
+    )
+    request = SimRequest("ac", tmp_path / "tb", tmp_path / "dut", None, {}, ("out",), {}, "tt")
+
+    def run():
+        return executor.execute(
+            request, deck_dir=tmp_path, wave_dir=store.root / "waves", check_id="A", leaf="tt"
+        )
+
+    def install(body):
+        script.write_text(f"#!/bin/sh\n{body}\n")
+        script.chmod(0o700)
+
+    return executor, run, install
+
+
+def test_license_retry_releases_slot_and_skips_duplicate_and_cache(gated_run, tmp_path, monkeypatch):
+    executor, run, install = gated_run
+    install('echo probe >> probes\n[ -f busy ] && exit 0\ntouch busy\nexit 1')
+    clock = Mock()
+    clock.monotonic.return_value = 0
+
+    def sleep(delay):
+        assert executor.slots.in_use == 0
+        clock.monotonic.return_value += delay
+
+    clock.sleep.side_effect = sleep
+    monkeypatch.setattr("averif.executor.license.time", clock)
+    launching = threading.Event()
+    joined = threading.Event()
+    claim = executor._flight.claim
+
+    def note_claim(*args):
+        state, value = claim(*args)
+        if state == "wait":
+            joined.set()
+        return state, value
+
+    monkeypatch.setattr(executor._flight, "claim", note_claim)
+
+    def launch(rendered, path):
+        assert executor.slots.in_use == 1
+        launching.set()
+        assert joined.wait(3)
+        (path / "raw").mkdir(exist_ok=True)
+        (path / "raw" / "result").touch()
+        return {"ok": True}
+
+    executor.adapter.run.side_effect = launch
+    with ThreadPoolExecutor(2) as pool:
+        first = pool.submit(run)
+        assert launching.wait(3)
+        second = pool.submit(run)
+        assert not first.result().cached
+        assert second.result().cached
+    assert run().cached
+    assert (tmp_path / "probes").read_text().splitlines() == ["probe", "probe"]
+    assert executor.slots.in_use == 0
+    events = executor.events.emit.call_args_list
+    assert [call.args[0] for call in events] == ["waiting_license", "started", "finished", "cached", "cached"]
+    assert events[2].kwargs["license_wait_s"] == pytest.approx(clock.monotonic.return_value)
+    assert events[2].kwargs["slot_wait_s"] == 0
+
+
+@pytest.mark.parametrize("body, reason", [
+    (None, "Cannot run license check"),
+    ("echo offline >&2; exit 2", "offline"),
+    ("exit 42", "exited with 42"),
+    ("exit 1", "wait expired"),
+])
+def test_license_failure_skips_launch(gated_run, monkeypatch, body, reason):
+    executor, run, install = gated_run
+    if body:
+        install(body)
+    clock = Mock()
+    clock.monotonic.return_value = 0
+
+    def sleep(delay):
+        assert executor.slots.in_use == 0
+        clock.monotonic.return_value += delay
+
+    clock.sleep.side_effect = sleep
+    monkeypatch.setattr("averif.executor.license.time", clock)
+    with pytest.raises(DependencyNotReady, match=reason):
+        run()
+    if body == "exit 1":
+        assert clock.monotonic.return_value == 12
+    executor.adapter.run.assert_not_called()
+    assert executor.slots.in_use == 0
+    assert executor.events.emit.call_args.args == ("failed",)
+    assert executor.events.emit.call_args.kwargs["simulator_s"] == 0
+
+
+def test_license_probe_timeout(gated_run, monkeypatch):
+    executor, run, _ = gated_run
+    probe = Mock(side_effect=subprocess.TimeoutExpired("check", 10))
+    monkeypatch.setattr("averif.executor.license.subprocess.run", probe)
+    with pytest.raises(DependencyNotReady, match="License check timed out"):
+        run()
+    assert probe.call_args.kwargs["timeout"] == 10
+    assert executor.slots.in_use == 0
+    executor.adapter.run.assert_not_called()
 
 
 def test_resolve_max_jobs_env_override(monkeypatch):

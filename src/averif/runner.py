@@ -14,6 +14,7 @@ from averif.devices import write_devices
 from averif.executor.events import EventLog, count_events
 from averif.executor.progress import ProgressTracker
 from averif.executor.scheduler import run_scheduler
+from averif.executor.license import LicenseCheck
 from averif.executor.sim_runner import SimExecutor, SingleFlight
 from averif.executor.slots import SlotPool
 from averif.executor.timing import round_s, write_timing_summary
@@ -100,6 +101,7 @@ class Engine:
                 adapter=self.adapter,
                 store=self.store,
                 slots=self.slots,
+                license_check=LicenseCheck.for_simulator(plan.project, self.adapter.name),
                 events=self.events,
                 simulate=simulate,
             )
