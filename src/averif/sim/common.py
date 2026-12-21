@@ -99,7 +99,7 @@ def run_sim_process(
     *,
     work_dir: Path,
     env: dict[str, str],
-    timeout: float,
+    timeout: float | None,
 ) -> tuple[int, str]:
     """Run a simulator command via `executor.local.run_subprocess` and return `(returncode, log)`."""
     outcome = run_subprocess(cmd, cwd=work_dir, env=env, timeout=timeout)

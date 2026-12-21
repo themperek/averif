@@ -326,6 +326,7 @@ name = "ihp_comparator_adv"
 default = "spectre"             # "ngspice" | "spectre" | "fake"
 setup = ""                      # Reserved: shell script sourced before simulator invocation (planned)
 max_jobs = 16                   # Shared license cap (overridable via AVERIF_MAX_JOBS)
+timeout = 600                   # Seconds per process; 0 disables averif's timeout
 slots_dir = "~/.averif/slots"   # Cross-process flock directory
 
 [simulator.ngspice]
@@ -701,6 +702,9 @@ without launching any simulator by running each measure once in **trace mode**:
 - **Cross-process license slots (`executor/slots.py`):** Acquires one of
   `max_jobs` lock files (`slot-00.lock` .. `slot-NN.lock`) in `slots_dir` using
   `fcntl.flock` before launching a simulator subprocess and releases it on exit.
+- **Process timeout:** ngspice uses `[simulator].timeout` (default 600 seconds).
+  Spectre adds `AVERIF_SPECTRE_LICENSE_WAIT` (default 1800 seconds) to a
+  nonzero timeout. Zero disables the process deadline, not `+lqtimeout`.
 - **Failure & interrupt policy:** A simulator error marks that `SimNode` failed
   with extracted `ERROR` lines from `sim.log`, propagating `"not_evaluated"` to
   dependents while allowing unrelated checks to finish. `Ctrl-C` stops new

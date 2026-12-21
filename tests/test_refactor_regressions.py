@@ -259,6 +259,45 @@ def test_spectre_honors_config_options_and_rawfmt(tmp_path: Path):
     assert adapter.rawfmt == "psfascii"
 
 
+@pytest.mark.parametrize("value", ["-1", "1.5", "true", '"600"'])
+def test_invalid_simulator_timeout(tmp_path: Path, value: str):
+    from averif.config import load_project_config
+    from averif.errors import ConfigError
+
+    (tmp_path / "project.toml").write_text(
+        f'[project]\nname = "test"\n[simulator]\ntimeout = {value}\n'
+    )
+    with pytest.raises(ConfigError, match=r"simulator\.timeout"):
+        load_project_config(tmp_path)
+
+
+@pytest.mark.parametrize("sim", ["ngspice", "spectre"])
+@pytest.mark.parametrize("setting, seconds", [("", 600), ("timeout = 1200", 1200), ("timeout = 0", None)])
+def test_simulator_timeout(tmp_path: Path, monkeypatch, sim, setting, seconds):
+    from unittest.mock import Mock
+
+    from averif.config import load_project_config
+    from averif.sim import create_adapter
+    from averif.sim.base import Rendered
+
+    (tmp_path / "project.toml").write_text(
+        f'[project]\nname = "test"\n[simulator]\n{setting}\n'
+    )
+    adapter = create_adapter(sim, load_project_config(tmp_path))
+    monkeypatch.setenv("AVERIF_SPECTRE_LICENSE_WAIT", "45")
+    monkeypatch.setattr("shutil.which", lambda binary: binary)
+    launch = Mock(return_value=(124, "timed out"))
+    monkeypatch.setattr(f"averif.sim.{sim}.run_sim_process", launch)
+    result = adapter.run(Rendered(text="", filename="tb.cir"), tmp_path)
+    assert result["returncode"] == 124
+    if sim == "spectre":
+        cmd = launch.call_args.args[0]
+        assert cmd[cmd.index("+lqtimeout") + 1] == "45"
+        if seconds is not None:
+            seconds += 45
+    assert launch.call_args.kwargs["timeout"] == seconds
+
+
 def test_config_and_design_reject_unknown_keys(tmp_path: Path):
     from averif.config import load_project_config
     from averif.design import load_design

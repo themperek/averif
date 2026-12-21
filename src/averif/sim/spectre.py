@@ -11,6 +11,7 @@ from typing import Any
 
 import numpy as np
 
+from averif.config import DEFAULT_TIMEOUT_S
 from averif.measure import Wave
 from averif.oppoint import DeviceOp, OpPoint, normalize_mos_op
 from averif.render import substitute
@@ -55,8 +56,10 @@ class SpectreSimulator:
         ahdl_cache_dir: Path | str | None = None,
         options: dict[str, Any] | None = None,
         rawfmt: str = "psfbin",
+        timeout_s: int = DEFAULT_TIMEOUT_S,
     ):
         self.binary = binary
+        self.timeout_s = timeout_s
         # Shared ``<deck>.ahdlSimDB`` across content-addressed sim dirs (PSP103VA).
         self.ahdl_cache_dir = Path(ahdl_cache_dir) if ahdl_cache_dir is not None else None
         # Only user-configured [simulator.spectre].options; Spectre's own
@@ -217,7 +220,7 @@ class SpectreSimulator:
             cmd,
             work_dir=work_dir,
             env=os.environ.copy(),
-            timeout=600 + license_wait_s,
+            timeout=self.timeout_s + license_wait_s if self.timeout_s else None,
         )
         ok = returncode == 0 and "fatal" not in log.lower()
         analyses = find_analysis_files(raw_dir)
