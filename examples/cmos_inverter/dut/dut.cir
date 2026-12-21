@@ -13,7 +13,7 @@
 .subckt cmos_inverter in out vdd vss cload=20f
 Xmp out in vdd vdd pch_mos w=12u l=0.5u
 Xmn out in vss vss nch_mos w=4u l=0.5u
-CL out vss {cload}
+CL out vss cload
 * @RNL {
 *   # @SELECT-INSTANCE(model="nch_mos", recursive=true) => @SET-SYMBOL(terminals=[[1, "d"], [2, "g"], [3, "s"]]) $NMOS;
 *   # @SELECT-INSTANCE(model="pch_mos", recursive=true) => @SET-SYMBOL(terminals=[[1, "d"], [2, "g"], [3, "s"]]) $PMOS;
