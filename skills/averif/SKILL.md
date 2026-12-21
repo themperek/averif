@@ -35,6 +35,7 @@ Follow this sequence when a user hands you a circuit netlist (`*.cir` / `*.scs`)
 2. **Inspect the user's netlist:**
    - Identify `.subckt <name> <pins...>`, `.param` defaults, device models (Level-1 vs BSIM/PSP/PDK subcircuits), and supply/bias expectations.
    - Ask the user (or infer sensible defaults and state them clearly) for: supply voltage, bias/load conditions, target specs, and corner model paths.
+   - Mark inferred requirements with `status="proposed"` in `spec.check(...)` until confirmed. This labels the requirement but still counts it toward the verdict. Use `informative=True` only for checks that should not affect the verdict.
 3. **Scaffold or create the project structure** (see `references/project_and_simulators.md`):
    - Quick start from a template if helpful: `averif init <dir> --template ota` (5T OTA with `dcop`, `ac`, portable Tian `stb`, `OP1`, `measures.py`, and `tests/test_measures.py`) or `--template rc`.
    - Flat single-design layout (`design.toml` at project root) **or** multi-design layout (`designs/<name>/design.toml`) — never both.
@@ -56,6 +57,8 @@ Follow this sequence when a user hands you a circuit netlist (`*.cir` / `*.scs`)
    averif why <CHECK_ID>            # inspect failing conditions + sim log
    averif sim [design] --analysis ac --plot
    ```
+   - Checks with identical measure inputs share one evaluation but are graded separately. A missing required condition makes the affected check `NOT_EVALUATED`.
+   - **Monte Carlo:** `samples` applies to each corner and sweep point. The requested statistic must pass at every condition; the scorecard shows the condition with the smallest margin. Missing, duplicate, or invalid draws make the check `NOT_EVALUATED`. `std` and `mean+3std` need at least two draws per condition. `seed` defaults to `42`; use `seed=None` to leave seeding to the simulator.
 7. **Iterate fast without wasting sims:**
    - Re-run measures on cached waveforms after editing `spec.py`/`measures.py`: `averif check` (defaults to `latest`, zero new sims).
    - Pin baselines and diff iterations: `averif keep --as v1`, edit, `averif run --as v2`, `averif compare v1 v2`.
