@@ -169,7 +169,7 @@ def generate_cli_reference() -> str:
 
     parser = build_parser()
     lines = [_GENERATED_HEADER, "# averif CLI & Python API Reference", ""]
-    lines.append("Exit codes: `0` PASS, `1` FAIL, `2` INCOMPLETE (`NOT_EVALUATED`), `3` config/CLI error.")
+    lines.append("Exit codes: `0` PASS / INFO, `1` FAIL, `2` INCOMPLETE (`NOT_EVALUATED`), `3` config/CLI error.")
     lines.append("")
     lines.append("## CLI Commands")
     lines.append("")

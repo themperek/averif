@@ -702,6 +702,27 @@ def test_proposed_requirements_in_scorecards(tmp_path: Path):
     assert "| **C** | Maximum |" in text
 
 
+def test_informative_only_verdict_is_info():
+    from averif.checks import aggregate_checks, exit_code, verdict_of
+    from averif.spec import Spec
+
+    @measure(unit="V")
+    def node_v(_ctx) -> float:
+        return 0.6
+
+    spec = Spec("Informative only")
+    spec.check(id="I1", text="Node voltage", measure=node_v, informative=True)
+    spec.check(id="I2", text="Missing pulse", measure=node_v, informative=True)
+    rows = [
+        {"check": "I1", "status": "ok", "value": 0.6, "corner": "tt", "axes": {}, "simulator": "fake"},
+        {"check": "I2", "status": "invalid", "value": None, "reason": "no edge", "corner": "tt", "axes": {}, "simulator": "fake"},
+    ]
+    summary = aggregate_checks(spec.checks, rows)
+    verdict = verdict_of(spec.checks, summary)
+    assert verdict == "INFO"
+    assert exit_code(verdict) == 0
+
+
 def test_in_range_limit_never_false_passes_on_low_corner():
     from averif.checks import aggregate_checks
     from averif.measure import measure

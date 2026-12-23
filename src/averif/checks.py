@@ -36,6 +36,8 @@ def aggregate_checks(checks: list[Check], rows: list[dict[str, Any]]) -> list[di
 def verdict_of(checks: list[Check], summarized: list[dict[str, Any]]) -> str:
     informative = {check.id for check in checks if check.informative}
     relevant = [item for item in summarized if item["id"] not in informative]
+    if not relevant and summarized:
+        return "INFO"
     if any(item["status"] == "FAIL" for item in relevant):
         return "FAIL"
     if any(item["status"] in ("NOT_EVALUATED", "NOT_USABLE") for item in relevant):
@@ -44,7 +46,7 @@ def verdict_of(checks: list[Check], summarized: list[dict[str, Any]]) -> str:
 
 
 def exit_code(verdict: str) -> int:
-    return {"PASS": 0, "FAIL": 1, "INCOMPLETE": 2}.get(verdict, 3)
+    return {"PASS": 0, "INFO": 0, "FAIL": 1, "INCOMPLETE": 2}.get(verdict, 3)
 
 
 def _dominant_reason(rows: list[dict[str, Any]]) -> str:
