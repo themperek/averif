@@ -7,11 +7,12 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 import numpy as np
 
 from averif.config import DEFAULT_TIMEOUT_S
+from averif.errors import PlanError
 from averif.measure import Wave
 from averif.oppoint import DeviceOp, OpPoint, normalize_mos_op
 from averif.render import substitute
@@ -56,6 +57,7 @@ class SpectreSimulator:
         ahdl_cache_dir: Path | str | None = None,
         options: dict[str, Any] | None = None,
         rawfmt: str = "psfbin",
+        verilog_a: Iterable[Path | str] | None = None,
         timeout_s: int = DEFAULT_TIMEOUT_S,
     ):
         self.binary = binary
@@ -68,6 +70,7 @@ class SpectreSimulator:
             str(key): str(val) for key, val in (options or {}).items()
         }
         self.rawfmt = str(rawfmt or "psfbin")
+        self.verilog_a: list[Path] = [Path(path).resolve() for path in (verilog_a or ())]
 
     def version(self) -> str:
         if not shutil.which(self.binary):
@@ -149,6 +152,10 @@ class SpectreSimulator:
         ]
         if corner is not None:
             lines.append(f'include "{corner}"')
+        for va_file in self.verilog_a:
+            if not va_file.is_file():
+                raise PlanError(f"Spectre Verilog-A file not found: {va_file}")
+            lines.append(f'ahdl_include "{va_file}"')
         lines.extend(
             [
                 "",
@@ -174,12 +181,12 @@ class SpectreSimulator:
             )
         )
         text = "\n".join(lines) + "\n"
-        seed = [dut, request.testbench]
+        seed = [dut, request.testbench, *self.verilog_a]
         if corner is not None:
             seed.insert(0, corner)
         if request.analysis_template is not None:
             seed.append(request.analysis_template)
-        search_paths = [dut.parent, request.testbench.parent]
+        search_paths = [dut.parent, request.testbench.parent, *(va.parent for va in self.verilog_a)]
         if corner is not None:
             search_paths = [corner.parent, *search_paths]
         return Rendered(
@@ -519,10 +526,12 @@ def get_simulator(
     ahdl_cache_dir: Path | str | None = None,
     options: dict[str, Any] | None = None,
     rawfmt: str = "psfbin",
+    verilog_a: Iterable[Path | str] | None = None,
 ) -> SpectreSimulator:
     return SpectreSimulator(
         binary=binary,
         ahdl_cache_dir=ahdl_cache_dir,
         options=options,
         rawfmt=rawfmt,
+        verilog_a=verilog_a,
     )

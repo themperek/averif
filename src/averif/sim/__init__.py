@@ -72,6 +72,7 @@ def _make_spectre(config: ProjectConfig | None, store_root: Path | None) -> Simu
         ahdl_cache_dir=root / "ahdlcmi",
         options=config.spectre_options,
         rawfmt=config.spectre_rawfmt,
+        verilog_a=config.spectre_verilog_a,
     )
 
 

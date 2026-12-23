@@ -61,3 +61,71 @@ def test_montecarlo_keeps_options_outside_the_block():
     assert wrapped[0] == "tran_hitOptions options reltol=1e-4"
     assert wrapped[1].startswith("mcAverif montecarlo numruns=1 firstrun=3 ")
     assert wrapped[2:] == ["    tran_hit tran stop=300n", "}"]
+
+
+def test_spectre_verilog_a_emits_ahdl_include_and_hashes(tmp_path: Path):
+    from averif.config import load_project_config
+    from averif.errors import PlanError
+    from averif.sim import create_adapter
+    from averif.sim.base import SimRequest
+    from averif.sim.spectre import SpectreSimulator
+    from averif.store.hashing import HashCache, collect_input_files, simulation_hash
+
+    va_dir = tmp_path / "va"
+    va_dir.mkdir()
+    va_file = va_dir / "helper.va"
+    va_file.write_text('`include "disciplines.vams"\nmodule helper(a); inout a; electrical a; endmodule\n', encoding="utf-8")
+    dut = tmp_path / "dut.scs"
+    dut.write_text("simulator lang=spectre\n", encoding="utf-8")
+    tb = tmp_path / "tb.scs"
+    tb.write_text("simulator lang=spectre\nV1 (a 0) vsource dc=1\n", encoding="utf-8")
+    (tmp_path / "project.toml").write_text(
+        '[project]\nname = "va_demo"\n[simulator]\ndefault = "spectre"\n'
+        '[simulator.spectre]\nverilog_a = ["va/helper.va"]\n',
+        encoding="utf-8",
+    )
+
+    cfg = load_project_config(tmp_path)
+    adapter = create_adapter("spectre", cfg)
+    assert isinstance(adapter, SpectreSimulator)
+    assert adapter.verilog_a == [va_file.resolve()]
+
+    req = SimRequest(
+        analysis="dcop",
+        testbench=tb,
+        netlist=dut,
+        corner_file=None,
+        params={},
+        save=("a",),
+        resolved={"a": "a"},
+        corner="nominal",
+    )
+    rendered = adapter.render(req)
+    assert f'ahdl_include "{va_file.resolve()}"' in rendered.text
+    assert va_file.resolve() in rendered.seed_files
+
+    hcache = HashCache(tmp_path / "hashes.json")
+
+    def _digest() -> str:
+        files = collect_input_files(
+            rendered.text,
+            tmp_path,
+            seed_files=rendered.seed_files,
+            search_paths=rendered.search_paths,
+        )
+        return simulation_hash(
+            deck_text=rendered.text,
+            input_hashes={str(p): hcache.file_sha256(p) for p in files},
+            simulator="spectre",
+            simulator_version="23.1",
+            version_tag=adapter.version_tag,
+        )
+
+    h1 = _digest()
+    va_file.write_text(va_file.read_text(encoding="utf-8") + "// change\n", encoding="utf-8")
+    h2 = _digest()
+    assert h1 != h2
+
+    missing = SpectreSimulator(verilog_a=[tmp_path / "missing.va"])
+    with pytest.raises(PlanError, match="Verilog-A file not found"):
+        missing.render(req)

@@ -47,7 +47,7 @@ class ProjectConfig(BaseModel):
     spectre_license_check_timeout: int = 1800
     spectre_options: dict[str, str] = Field(default_factory=dict)
     spectre_rawfmt: str = "psfbin"
-    spectre_verilog_a: list[str] = Field(default_factory=list)
+    spectre_verilog_a: list[Path] = Field(default_factory=list)
     corners_default: list[str] = Field(default_factory=lambda: [NOMINAL_CORNER])
     corner_files: dict[str, Path] = Field(default_factory=dict)
     ngspice_corner_files: dict[str, Path] = Field(default_factory=dict)
@@ -185,6 +185,13 @@ def load_project_config(root: Path) -> ProjectConfig:
     raw_va = spectre.get("verilog_a") or []
     if not isinstance(raw_va, list):
         raise ConfigError(f"{path}: [simulator.spectre].verilog_a must be a list")
+    spectre_verilog_a: list[Path] = []
+    for item in raw_va:
+        if not isinstance(item, str) or not item.strip():
+            raise ConfigError(
+                f"{path}: [simulator.spectre].verilog_a entries must be non-empty paths"
+            )
+        spectre_verilog_a.append(_as_path(root, item.strip()))
 
     store_rel = store.get("path", "store")
     store_path = _as_path(root, str(store_rel))
@@ -210,7 +217,7 @@ def load_project_config(root: Path) -> ProjectConfig:
         spectre_license_check_timeout=check_timeout,
         spectre_options=_options_map(path, spectre, "simulator.spectre"),
         spectre_rawfmt=str(spectre.get("rawfmt", "psfbin")),
-        spectre_verilog_a=[str(item) for item in raw_va],
+        spectre_verilog_a=spectre_verilog_a,
         corners_default=corners_default,
         corner_files=corner_files,
         ngspice_corner_files=ngspice_corner_files,
