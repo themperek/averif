@@ -25,11 +25,13 @@ name = "my_amp"
 
 [simulator]
 default = "ngspice"          # ngspice | spectre | fake
+# setup = "~/sim_setup.sh"   # optional shell script sourced before launch
 max_jobs = 1                 # shared concurrency limit
 slots_dir = "~/.averif/slots"
 timeout = 600                # seconds per process; 0 disables averif's limit
 
 [simulator.spectre]
+# verilog_a = ["va/model.va"]
 # license_check = "./check_license.sh"
 # license_check_timeout = 1800
 

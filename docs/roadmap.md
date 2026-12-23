@@ -27,7 +27,7 @@ Current capability matrix for analog/mixed-signal signoff across both engines:
 | Stability / loop gain | Done (Tian `.cir`) | Done (`stb` + Tian `.cir`) | `lib.tian_phase_margin` runs on both; Spectre `stb`/`iprobe` also supported |
 | Device operating point (`gm/Id`, `Vdsat`, region) | Done (`run.oppoint()`) | Done (`dcOpInfo`) | `run.oppoint()`, `lib.min_saturation_margin`, `averif sim --devices`; transient SOA & schemdraw OP annotation planned |
 | Default worst-case waveform PNGs (`marks` overlaid) | Done | Done | Auto-rendered when no custom `@figure` exists |
-| Monte Carlo `mismatch` (per-sample) | Done | Done | Need `mc_runs=chunk` batching, `mean-3std`, `cpk`, per-PVT grouping |
+| Monte Carlo `mismatch` (per-sample) | Done | Done (chunked) | Spectre batches via `MonteCarlo.chunk`; still need `mean-3std`, `cpk`, per-PVT grouping, ngspice batching |
 | Monte Carlo `process` / `all` | Missing | Done | ngspice adapter currently rejects `process` and `all` |
 | Multi-corner CLI (`--corner tt,ss,ff`) | Missing | Missing | Single `--corner` only today |
 | Post-layout (PEX / DSPF) flow | Partial | Partial | Multi-design layout works; need DSPF include + documented PEX test |
@@ -48,7 +48,7 @@ ngspice and Spectre:
    - **Front-door polish (`README.md` & `averif doctor`):** open `README.md` on the human first hour (`docs/getting_started.md`, `averif init hello`) and put the AI-agent pitch after that. Split `averif doctor` into **Required** (`ngspice`, `matplotlib`) vs **Optional** (`rnl`, `spectre`, `osdi`) with platform install hints for `ngspice` (macOS/Ubuntu/WSL).
 4. **Monte Carlo signoff completeness:**
    - Add `stat="mean-3std"` (needed for lower-bounded specs like minimum gain or phase margin), `cpk` computation (field already declared on `MonteCarlo`), quantile/yield stats (`p01`/`p99`), and honor arbitrary `ci` confidence levels (currently hardcoded to 95%).
-   - Implement `mc_runs=chunk` batch execution for non-bisection MC measures, and add ngspice support for `variations="process"` / `"all"` (currently `"mismatch"` only).
+   - Add ngspice support for `variations="process"` / `"all"` (currently `"mismatch"` only; Spectre `MonteCarlo.chunk` batching is done).
 5. **Multi-corner CLI, PVT presets, and post-layout (PEX) flow:**
    - Multi-corner CLI override: `--corner tt,ss,ff` (and named PVT corner-set helpers in `spec.py` so checks do not duplicate supply × temp × process matrices).
    - Invocation-pinned `check --from`: snapshot `spec.py` / `design.toml` metadata or pin parameters so `check --from` does not drift when workspace files change.
@@ -56,9 +56,8 @@ ngspice and Spectre:
 6. **Mixed-signal / RF analyses & `Wave` / `averif.lib` extensions:**
    - Spectral/distortion helpers on `Wave` (`fft`, coherent windowing, `thd_db`, `sndr_db`, `sfdr_db`, `enob`) for ADCs, DACs, and linear amplifiers.
    - Spectre RF analyses (`pss`, `pnoise`, `pac`) and transient noise (`trannoise`) for switched-capacitor blocks, oscillators, PLLs, and clocked comparators.
-7. **Wire already-parsed config & CLI hooks:**
-   - Source `[simulator].setup` before launching simulator subprocesses when set.
-   - Pass `[simulator.spectre].verilog_a` as `ahdl_include` statements.
+7. **Wire remaining parsed config & CLI hooks:**
+   - (`[simulator].setup` and `[simulator.spectre].verilog_a` are done.)
    - Register project-defined `[units]` into `averif.units` so checks can write limits like `lt("3 keV")` directly.
    - Validate or use `[sizing]` min/max bounds in `averif sweep` / external optimizer helpers.
    - Add `--max-jobs N` CLI flag to `averif run` / `averif sweep` (currently env var `AVERIF_MAX_JOBS` or `project.toml`).

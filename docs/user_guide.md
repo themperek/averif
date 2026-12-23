@@ -19,7 +19,7 @@ One directory, four core files (plus your `dut/`, `tb/`, and `analyses/`):
 `store/invocations/…/scorecard.md` (alongside `scorecard.yaml`,
 `results.parquet`, `devices.md`, `timing.md`, and `assets/`). Statuses are
 `PASS`, `FAIL`, `NOT_EVALUATED`, `NOT_USABLE`, or `INFO`. A missing simulator
-or broken deck is `NOT_EVALUATED`, never a pass. Exit codes are `0` (`PASS`),
+or broken deck is `NOT_EVALUATED`, never a pass. Exit codes are `0` (`PASS` or `INFO`),
 `1` (`FAIL`), `2` (`INCOMPLETE`), `3` (config/plan/CLI error).
 
 ## Writing a spec (`spec.py`)
@@ -78,11 +78,12 @@ Key `spec.check(...)` options:
 | `points` | Explicit list of co-varying condition dicts (`[{"vdd": "1.1", "temp": "125"}, ...]`) |
 | `fixed` | Constant parameter/argument overrides held across all points of this check |
 | `worst` | Aggregation over conditions: `"min"`, `"max"`, `"maxabs"`, or `"all"`. Inferred from `limit` when omitted (`gt`/`ge` → `"min"`, `lt`/`le` → `"max"`, `in_range` → `"all"`) |
-| `mc` | `MonteCarlo(samples=N, stat="std"\|"mean"\|"min"\|"max"\|"mean+3std", variations="mismatch"\|"process"\|"all", seed=42)` — `seed` defaults to 42 (per-sample pinning); set `seed=None` for the simulator RNG default |
+| `mc` | `MonteCarlo(samples=N, chunk=25, stat="std"\|"mean"\|"min"\|"max"\|"mean+3std", variations="mismatch"\|"process"\|"all", seed=42)` — `seed` defaults to 42 (per-sample pinning); set `seed=None` for the simulator RNG default. Non-bisect Spectre MC runs in `chunk`-sized `numruns` batches |
 | `requires` | Companion `Check` objects (or IDs). If any fails or is `NOT_EVALUATED`, this check becomes `NOT_USABLE` |
 | `tags` | Intent labels for filtering (`--profile smoke` → `{smoke}`, `opt` → `{smoke, opt}`, `signoff` → all checks; or `--tags ...`) |
-| `informative` | `informative=True` excludes the check from the overall verdict. |
+| `informative` | `informative=True` excludes the check from the overall verdict (an all-informative run gets verdict `INFO`, exit code `0`). |
 | `status` | `status="proposed"` marks a provisional requirement without changing its verdict. The default is `"confirmed"`. |
+| `plot` | `plot=False` suppresses scorecard waveform/custom figures for this check (default `True`). |
 
 **Multi-design & topology / pre-vs-post-layout variants:** use either flat
 `design.toml` **or** `designs/<name>/design.toml` (not both). Variants share
@@ -101,6 +102,7 @@ convergence/format settings in `project.toml`:
 ```toml
 [simulator]
 default = "ngspice"
+# setup = "~/sim_setup.sh"      # optional shell script sourced before simulator launch
 max_jobs = 8
 timeout = 600                   # seconds per simulator process; 0 disables the limit
 slots_dir = "~/.averif/slots"
@@ -113,6 +115,7 @@ options = { reltol = "1e-4", abstol = "1e-12" }
 [simulator.spectre]
 binary = "spectre"
 rawfmt = "psfbin"               # or "psfascii"
+# verilog_a = ["va/model.va"]   # emits ahdl_include lines automatically
 options = { reltol = "1e-5", vabstol = "1e-8", iabstol = "1e-13" }  # only these are emitted; omit keys for Spectre defaults
 
 [corners]
@@ -166,6 +169,7 @@ averif run                          # simulate, measure, write scorecard.md, upd
 averif show                         # print latest scorecard.md (or pass label / --path)
 averif status                       # live progress.txt (default: latest)
 averif why C1                       # failing conditions, deduped error, sim.log path
+averif waves C1 --raw               # resolve raw/PSF paths for C1 (including cache hits)
 averif keep --as smoke_ok           # pin invocation and postfix dir name (__smoke_ok)
 
 # override a parameter or sweep a grid:
@@ -203,8 +207,11 @@ averif cache gc --keep-days 30
   `NOT_EVALUATED` under `--sim ngspice` and run when you pass `--sim spectre`.
   Spectre must be on `PATH` (`averif doctor` checks availability).
 - **Monte Carlo:** Spectre supports `variations="mismatch"`, `"process"`, and
-  `"all"`. ngspice currently supports `variations="mismatch"` via its `mc`
-  corner. Each corner and sweep point gets its own `mc.samples` draws. The
+  `"all"`. Non-bisect Spectre MC checks automatically run in `MonteCarlo.chunk`
+  batches (default `25`, `numruns=chunk firstrun=...`, bit-exact per draw),
+  while `ctx.bisect()` stays single-draw (`numruns=1`). ngspice currently
+  supports `variations="mismatch"` via its `mc` corner. Each corner and sweep
+  point gets its own `mc.samples` draws. The
   limit must hold for the requested statistic at **every** condition, even
   with an explicit `worst=`. The scorecard reports the condition with the
   smallest margin and its statistics; `n_points` counts all draws.

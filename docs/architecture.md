@@ -324,7 +324,7 @@ name = "ihp_comparator_adv"
 
 [simulator]
 default = "spectre"             # "ngspice" | "spectre" | "fake"
-setup = ""                      # Reserved: shell script sourced before simulator invocation (planned)
+setup = ""                      # Optional shell script sourced before simulator invocation
 max_jobs = 16                   # Shared license cap (overridable via AVERIF_MAX_JOBS)
 timeout = 600                   # Seconds per process; 0 disables averif's timeout
 slots_dir = "~/.averif/slots"   # Cross-process flock directory
@@ -338,7 +338,7 @@ options = { reltol = "1e-4", abstol = "1e-12" }
 binary = "spectre"
 options = { reltol = "1e-5", vabstol = "1e-8", iabstol = "1e-13" }
 rawfmt = "psfbin"               # "psfbin" (default) | "psfascii" (fallback)
-verilog_a = []                  # Reserved: explicit .va file list (planned; use ahdl_include in corner decks today)
+verilog_a = []                  # Explicit .va file list (emits ahdl_include lines automatically)
 
 # Omit [corners] for a file-less corner named nominal (no model include).
 [corners]
@@ -501,13 +501,16 @@ R1 = spec.check(
   ci=0.95, variations="mismatch")`. `stat` is one of `"std"`, `"mean"`,
   `"min"`, `"max"`, `"mean+3std"`. `variations` is `"mismatch"` | `"process"`
   | `"all"` (Spectre `montecarlo variations=`). ngspice supports `"mismatch"`
-  only. (`chunk`, `at`, and `cpk` are reserved on the dataclass; batching and
-  `cpk` reporting are tracked in [`roadmap.md`](roadmap.md).)
+  only. On Spectre, non-bisect MC checks batch draws in `chunk`-sized
+  `numruns` chunks (bisection stays `numruns=1`). (`at` and `cpk` are reserved
+  on the dataclass and tracked in [`roadmap.md`](roadmap.md).)
 - `requires`: List of companion `Check` objects (or IDs). If a required check
   fails or is not evaluated, this check is marked `"not_usable"`.
 - `status`: `"confirmed"` (default) or `"proposed"`.
 - `informative`: `bool` (default `False`; informative checks are reported but
   do not fail the scorecard verdict). Without a limit they get status `INFO`.
+- `plot`: `bool` (default `True`; `plot=False` suppresses scorecard figures
+  for this check).
 - `tags`: Optional list of string labels used to select check subsets at plan
   time (for example `["smoke", "opt", "signoff"]`). Tags name **intent**, not
   alternate limits: the same check keeps the same limit whether run under
@@ -829,10 +832,12 @@ grading. Repeated `ctx.need` calls for those inputs share one row with `check=""
   `sim_index.jsonl` → that waves directory (Section 10.2).
 - **Selective by default:** Save only signals listed in `ctx.sim(...,
   save=[...])` (unioned across measures sharing a simulation). Adapters emit
-  Spectre `saveOptions save=selected` + `save …`, or ngspice `.save …` — never
-  dump every node unless asked. Empty `save` is an error (do not fall back to
-  “all”). Opt-in full dump: `save=["*"]` (or `"all"`) → Spectre `save=all` /
-  ngspice `.save all`.
+  Spectre `saveOptions save=selected` + `save …` (automatically escaping `<`/`>`
+  bus delimiters), or ngspice `.save …` — never dump every node unless asked.
+  Empty `save` is an error (do not fall back to “all”). Opt-in full dumps:
+  `save=["allpub"]` → Spectre `save=allpub` (public schematic nets, skipping
+  internal device pins; full save fallback on ngspice/fake); `save=["*"]` or
+  `"all"` → Spectre `save=all` / ngspice `.save all`.
 - **Exception (measuring inside the simulator):** For huge transient Monte
   Carlo runs where saving family waveforms would exceed disk limits, analysis
   templates may use `.measure` statements or Verilog-A event monitors read via
@@ -864,7 +869,8 @@ grading. Repeated `ctx.need` calls for those inputs share one row with `check=""
    `averif why <check>` lists the failing conditions, each distinct reason
    once, and a path to `sim.log`.
 5. **Scorecard verdict & exit codes:**
-   - `PASS` (exit code `0`): Every non-informative check passed.
+   - `PASS` (exit code `0`): Every non-informative check passed (and at least one graded check exists).
+   - `INFO` (exit code `0`): All checks are informative (no graded checks) and none failed evaluation.
    - `FAIL` (exit code `1`): At least one non-informative check failed.
    - `INCOMPLETE` (exit code `2`): Zero failures, but one or more checks are
      `NOT_EVALUATED` or `NOT_USABLE`.
@@ -924,6 +930,7 @@ averif keep --as <label> [<invocation|label>] [--force]     Pin a run (default: 
 averif publish <invocation|label> [reports/]                Copy scorecard.md + assets/ to git reports dir
 averif status [<invocation|label>]                          Print progress.txt (default: latest)
 averif why <check> [<invocation|label>]                     Failing conditions, short reason, sim log (default: latest)
+averif waves <check> [<invocation|label>] [--corner c] [--mc N] [--raw] [--json]  Resolve work dirs and raw/PSF paths (incl. cache hits)
 averif sim [<design>] --analysis <name> [--corner ss] [--set k=v] [--save net,role:out] [--mc N] [--sim ngspice]
 averif compare <a> <b> [c ...]                              Diff two or more scorecards; writes compare.md under last
 averif cache gc [--keep-days 30]                            Prune unreferenced waves/*/raw/ and *.ahdlSimDB/

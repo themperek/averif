@@ -254,7 +254,7 @@ full O1 (MC) / C1 / R1 only at signoff. Same label / compare habits.
 
 | Workflow piece | Status |
 | :--- | :--- |
-| `plan` / `run` / `check --from` / `report` / `status` / `why` | Done |
+| `plan` / `run` / `check --from` / `report` / `status` / `why` / `waves` | Done |
 | `--only`, `--corner` (single), `--set` | Done |
 | Labels, `keep`, `compare`, `publish`, `cache gc` | Done (`compare` also writes `compare.md` under B) |
 | Check tags / `--profile smoke\|opt\|signoff` | Done (filter + provenance; not enforced) |
@@ -262,7 +262,8 @@ full O1 (MC) / C1 / R1 only at signoff. Same label / compare habits.
 | `averif sim` one analysis, same rendering, waves or operating point | Done |
 | Multi-design `designs/<name>/` (topology & pre/post-layout variants) | Done (`ota_5t` / `ota_5t_wide`; flat layout still OK) |
 | High-level Python API (`averif.plan`, `run`, `sweep`, `simulate`) | Done |
-| Multi-corner CLI (`--corner tt,ss,ff`), `run.oppoint()`, portable stability | Planned — see [`roadmap.md`](roadmap.md) |
+| `run.oppoint()` MOS tables & portable Tian stability (`lib.tian_phase_margin`) | Done |
+| Multi-corner CLI (`--corner tt,ss,ff`), `mean-3std`/`cpk`, RF analyses | Planned — see [`roadmap.md`](roadmap.md) |
 | Numeric closed-loop optimizer inside averif | Non-goal; AI/designer loop (or external script via Python API) is intentional |
 
 ### Walk notes (OTA, `--sim fake`)
