@@ -53,6 +53,7 @@ from averif.runner import (
 from averif.schematic import render_rnl_schematics
 from averif.sim import available_simulators
 from averif.store.runs import RunStore
+from averif.waves import collect_check_waves, format_check_waves
 from averif.why import explain_check
 
 
@@ -379,6 +380,34 @@ def build_parser() -> _Parser:
     )
     why.set_defaults(func=cmd_why)
 
+    waves = command(
+        "waves",
+        "Resolve work dirs and raw/PSF waveform paths for one check (including cache hits)",
+        "Resolve simulation work directories and raw/PSF waveform files for a check from an "
+        "invocation (default: latest), following the store index when runs were served from cache.",
+    )
+    waves.add_argument("check", help="Check id (e.g. C1)")
+    waves.add_argument(
+        "invocation",
+        nargs="?",
+        default=None,
+        help="Invocation path/name/label (default: latest)",
+    )
+    waves.add_argument("--corner", default=None, help="Filter to one corner")
+    waves.add_argument("--mc", type=int, default=None, help="Filter to one Monte Carlo sample index")
+    waves.add_argument(
+        "--raw",
+        action="store_true",
+        help="Print only the resolved primary raw/PSF waveform file path(s), one per line",
+    )
+    waves.add_argument(
+        "--json",
+        dest="as_json",
+        action="store_true",
+        help="Emit machine-readable JSON records",
+    )
+    waves.set_defaults(func=cmd_waves)
+
     report = command(
         "report",
         "Regenerate scorecard.md and assets/ for an invocation",
@@ -687,6 +716,29 @@ def cmd_why(args: argparse.Namespace) -> int:
     invocation = resolve_invocation(target, store=store)
     text = explain_check(invocation, args.check, store_path=store)
     print(text)
+    return 0
+
+
+def cmd_waves(args: argparse.Namespace) -> int:
+    store = _store_for_cwd()
+    target = args.invocation or "latest"
+    invocation = resolve_invocation(target, store=store)
+    entries = collect_check_waves(
+        invocation,
+        args.check,
+        store_path=store,
+        corner=args.corner,
+        mc=args.mc,
+    )
+    print(
+        format_check_waves(
+            invocation,
+            args.check,
+            entries,
+            raw_only=bool(args.raw),
+            as_json=bool(args.as_json),
+        )
+    )
     return 0
 
 
