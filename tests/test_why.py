@@ -65,6 +65,20 @@ def test_short_reason_strips_log_tail_and_keeps_invalid():
     assert len(message) <= 160
 
 
+def test_short_reason_skips_spectre_boilerplate_for_concrete_diagnostic():
+    log = "\n".join(
+        [
+            "spectre: because of the following error(s):",
+            "Error found by spectre during transient analysis `tran'.",
+            "    FATAL (SPECTRE-25): Simulation terminated by SIGTERM.",
+            "spectre terminated prematurely due to fatal error.",
+        ]
+    )
+    msg = simulator_failure("spectre", log)
+    assert "FATAL (SPECTRE-25)" in msg
+    assert "because of the following" not in msg
+
+
 def test_summary_counts_bad_conditions_and_dominant_reason():
     spec = Spec("demo")
     spec.check(id="C1", text="baseline", measure=_volts, limit=gt("0 V"))

@@ -312,7 +312,7 @@ class SpectreSimulator:
                 # Probe role maps to Spectre loopGain, not the iprobe current.
                 series = lookup_signal(arrays, _aliases("loopGain"))
             if series is None:
-                raise KeyError(f"signal {net!r} (from {token!r}) missing in {raw_dir}")
+                raise KeyError(_missing_signal_message(net, token, raw_dir, chosen))
             phase = lookup_signal(arrays, [f"{alias}__phase_deg" for alias in _aliases(net)])
             if phase is None and chosen == "stb":
                 phase = lookup_signal(arrays, [f"{alias}__phase_deg" for alias in _aliases("loopGain")])
@@ -536,6 +536,16 @@ def _normalize_stb_loop_gain(arrays: dict[str, Any]) -> dict[str, Any]:
     unwrapped = np.rad2deg(np.unwrap(np.deg2rad(phase)))
     out["loopGain__phase_deg"] = unwrapped - unwrapped[0]
     return out
+
+
+def _missing_signal_message(net: str, token: str, raw_dir: Path, analysis_kind: str) -> str:
+    if ":" in net:
+        hint = "branch current probe is case-sensitive; check instance name in top.scs or sim.log"
+    elif analysis_kind == "noise":
+        hint = "noise output spectrum is saved as 'out' or 'onoise_spectrum'"
+    else:
+        hint = "node names are case-sensitive; check rendered deck or sim.log"
+    return f"signal {net!r} (from {token!r}) missing in {raw_dir} ({hint})"
 
 
 def _aliases(net: str) -> list[str]:

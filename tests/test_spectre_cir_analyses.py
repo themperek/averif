@@ -129,3 +129,14 @@ def test_spectre_verilog_a_emits_ahdl_include_and_hashes(tmp_path: Path):
     missing = SpectreSimulator(verilog_a=[tmp_path / "missing.va"])
     with pytest.raises(PlanError, match="Verilog-A file not found"):
         missing.render(req)
+
+
+def test_spectre_missing_signal_hints():
+    from averif.sim.spectre import _missing_signal_message
+
+    branch = _missing_signal_message("Vsupply:p", "Vsupply:p", Path("/tmp/raw"), "dc")
+    assert "branch current probe" in branch and "case-sensitive" in branch
+    noise = _missing_signal_message("vout", "vout", Path("/tmp/raw"), "noise")
+    assert "onoise_spectrum" in noise
+    node = _missing_signal_message("Vout", "Vout", Path("/tmp/raw"), "tran")
+    assert "node names are case-sensitive" in node

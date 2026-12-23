@@ -6,6 +6,11 @@ import re
 
 _LIMIT = 160
 _ERROR = re.compile(r"error|fatal|exception", re.IGNORECASE)
+_DIAGNOSTIC = re.compile(r"\b(?:ERROR|FATAL)\s+\([A-Z][A-Z0-9_]*-\d+\)")
+_BOILERPLATE = re.compile(
+    r"^(?:error found by spectre\b|spectre:\s*because of the following error|spectre terminated prematurely\b)",
+    re.IGNORECASE,
+)
 # Absolute paths inside a log line. Quotes and whitespace end the match.
 _ABS = re.compile(r"/[^\s|'\"`<>]+")
 
@@ -27,8 +32,17 @@ def short_reason(text: str, *, limit: int = _LIMIT) -> str:
     else:
         parts = [part.strip() for part in raw.split(" | ")]
     parts = [part for part in parts if part]
+    diagnostics = [part for part in parts if _DIAGNOSTIC.search(part)]
     preferred = [part for part in parts if _ERROR.search(part)]
-    chosen = preferred[0] if preferred else (parts[-1] if parts else raw)
+    informative = [part for part in preferred if not _BOILERPLATE.search(part)]
+    if diagnostics:
+        chosen = diagnostics[0]
+    elif informative:
+        chosen = informative[0]
+    elif preferred:
+        chosen = preferred[0]
+    else:
+        chosen = parts[-1] if parts else raw
     chosen = _ABS.sub(lambda match: _basename(match.group(0)), chosen)
     return _cap(" ".join(chosen.split()), limit)
 
