@@ -213,7 +213,15 @@ class Engine:
             return float(result["value"])
 
         def sim_handler(analysis: str, explicit: dict, save: tuple[str, ...], tb: str | None) -> Run:
-            return self._simulate(cond, analysis, explicit, save, check_id=check_id, tb=tb)
+            return self._simulate(
+                cond,
+                analysis,
+                explicit,
+                save,
+                check_id=check_id,
+                tb=tb,
+                in_search=bool(ctx._in_search),
+            )
 
         ctx = Context(
             mode="real",
@@ -270,6 +278,7 @@ class Engine:
         *,
         check_id: str = "",
         tb: str | None = None,
+        in_search: bool = False,
     ) -> Run:
         design = self.plan.design
         project = self.plan.project
@@ -278,12 +287,23 @@ class Engine:
             merged[key] = parse_number(value)
         resolved = {token: design.resolve_role(token) for token in save}
         extras = {key: merged[key] for key in explicit if key in merged}
+        use_chunk = (
+            self.engine_name == "spectre"
+            and cond.mc is not None
+            and cond.mc_chunk_start is not None
+            and cond.mc_chunk_count > 1
+            and not in_search
+        )
+        chunk_start = cond.mc_chunk_start if use_chunk else None
+        chunk_count = cond.mc_chunk_count if use_chunk else 1
         leaf = wave_leaf(
             analysis=analysis,
             corner=cond.corner,
             mc=cond.mc,
             axes=cond.axes,
             extras=extras,
+            mc_chunk_start=chunk_start,
+            mc_chunk_count=chunk_count,
         )
         _tb_key, tb_path = design.testbench_for(analysis, tb=tb)
         corner_file = project.corner_file(cond.corner, self.engine_name)
@@ -301,6 +321,8 @@ class Engine:
             analysis_template=design.analysis_template(analysis, tb=tb),
             temperature=merged.get("temperature"),
             mc_seed=cond.mc_seed,
+            mc_chunk_start=chunk_start,
+            mc_chunk_count=chunk_count,
         )
         execution = self.sim_executor.execute(
             request,

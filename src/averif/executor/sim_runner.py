@@ -65,11 +65,25 @@ class SimExecution:
     oppoint: Any = None
 
 
-def _load_oppoint(adapter: Any, raw_dir: Path) -> Any:
+def _load_dataset(adapter: Any, raw_dir: Path, request: SimRequest) -> dict[str, Wave]:
+    if request.mc is not None and request.mc_chunk_count > 1:
+        try:
+            return adapter.dataset(raw_dir, request.save, request.resolved, mc=request.mc)
+        except TypeError:
+            pass
+    return adapter.dataset(raw_dir, request.save, request.resolved)
+
+
+def _load_oppoint(adapter: Any, raw_dir: Path, request: SimRequest | None = None) -> Any:
     loader = getattr(adapter, "oppoint", None)
     if not callable(loader):
         return None
     try:
+        if request is not None and request.mc is not None and request.mc_chunk_count > 1:
+            try:
+                return loader(raw_dir, mc=request.mc)
+            except TypeError:
+                pass
         return loader(raw_dir)
     except Exception:
         return None
@@ -148,14 +162,14 @@ class SimExecutor:
                     corner=request.corner,
                     store=True,
                 )
-                waves = self.adapter.dataset(cached.raw_dir, request.save, request.resolved)
+                waves = _load_dataset(self.adapter, cached.raw_dir, request)
                 return SimExecution(
                     waves=waves,
                     sim_hash=sim_hash,
                     work_dir=cached.path,
                     deck=_deck_path(cached.path, rendered.filename),
                     cached=True,
-                    oppoint=_load_oppoint(self.adapter, cached.raw_dir),
+                    oppoint=_load_oppoint(self.adapter, cached.raw_dir, request),
                 )
             raise DependencyNotReady(
                 f"no cached raw/ for {request.analysis} ({sim_hash[:12]}); re-run or restore waves/",
@@ -172,14 +186,14 @@ class SimExecutor:
                 corner=request.corner,
                 store=True,
             )
-            waves = self.adapter.dataset(token.raw_dir, request.save, request.resolved)
+            waves = _load_dataset(self.adapter, token.raw_dir, request)
             return SimExecution(
                 waves=waves,
                 sim_hash=sim_hash,
                 work_dir=token.path,
                 deck=_deck_path(token.path, rendered.filename),
                 cached=True,
-                oppoint=_load_oppoint(self.adapter, token.raw_dir),
+                oppoint=_load_oppoint(self.adapter, token.raw_dir, request),
             )
 
         if state == "wait":
@@ -194,14 +208,14 @@ class SimExecutor:
                     corner=request.corner,
                     store=True,
                 )
-                waves = self.adapter.dataset(cached.raw_dir, request.save, request.resolved)
+                waves = _load_dataset(self.adapter, cached.raw_dir, request)
                 return SimExecution(
                     waves=waves,
                     sim_hash=sim_hash,
                     work_dir=cached.path,
                     deck=_deck_path(cached.path, rendered.filename),
                     cached=True,
-                    oppoint=_load_oppoint(self.adapter, cached.raw_dir),
+                    oppoint=_load_oppoint(self.adapter, cached.raw_dir, request),
                 )
             raise DependencyNotReady(
                 f"{self.adapter.name} peer run failed for {sim_hash[:12]}",
@@ -229,6 +243,14 @@ class SimExecutor:
                     "analysis": request.analysis,
                     "corner": request.corner,
                     "mc": request.mc,
+                    **(
+                        {
+                            "mc_chunk_start": request.mc_chunk_start,
+                            "mc_chunk_count": request.mc_chunk_count,
+                        }
+                        if request.mc_chunk_count > 1 and request.mc_chunk_start is not None
+                        else {}
+                    ),
                     "params": request.params,
                     "save": list(request.save),
                     "resolved": request.resolved,
@@ -307,7 +329,7 @@ class SimExecutor:
                 )
                 raise DependencyNotReady(message, sim_hash=sim_hash)
 
-            waves = self.adapter.dataset(record.raw_dir, request.save, request.resolved)
+            waves = _load_dataset(self.adapter, record.raw_dir, request)
             duration_s = round_s(time.perf_counter() - t0)
             self.store.update_meta(
                 record,
@@ -335,7 +357,7 @@ class SimExecutor:
                 work_dir=record.path,
                 deck=_deck_path(record.path, rendered.filename),
                 cached=False,
-                oppoint=_load_oppoint(self.adapter, record.raw_dir),
+                oppoint=_load_oppoint(self.adapter, record.raw_dir, request),
             )
         except DependencyNotReady:
             raise

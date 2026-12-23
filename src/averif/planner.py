@@ -49,6 +49,9 @@ class Condition:
     mc_variations: str | None = None
     # MonteCarlo.seed when the user set one; None for non-MC conditions.
     mc_seed: int | None = None
+    # Chunked MC window (Spectre runs numruns=mc_chunk_count firstrun=mc_chunk_start).
+    mc_chunk_start: int | None = None
+    mc_chunk_count: int = 1
 
     def key(self, fn: Callable, static_args: dict[str, Any] | None = None) -> tuple:
         static = static_args or {}
@@ -236,6 +239,12 @@ def build_plan(
                 traced_by_structure[structure] = record
             traced.append((item, traced_by_structure[structure]))
         traces[check.id] = traced
+        # Bisection checks vary parameters per trial; never chunk across draws.
+        if any(sim.search for _c, rec in traced for sim in rec.sims):
+            for item in expanded:
+                if item.mc is not None:
+                    item.mc_chunk_start = item.mc
+                    item.mc_chunk_count = 1
         _check_corner_files(project, design, check, expanded, traces[check.id])
         _check_deck_tokens(design, check, traces[check.id])
 
@@ -353,6 +362,8 @@ def expand_conditions(
     samples = range(1, check.mc.samples + 1) if check.mc is not None else (None,)
     mc_variations = check.mc.variations if check.mc is not None else None
     mc_seed = check.mc.seed if check.mc is not None else None
+    mc_total = check.mc.samples if check.mc is not None else None
+    mc_chunk = max(1, int(check.mc.chunk)) if check.mc is not None else 1
     expanded: list[Condition] = []
     for corner, mc, point in itertools.product(corners, samples, points):
         params = dict(design.parameters)
@@ -372,8 +383,14 @@ def expand_conditions(
             axis_values.setdefault(name, value)
         for name, value in fixed_args.items():
             axis_values.setdefault(name, value)
+        chunk_start: int | None = None
+        chunk_count = 1
         if mc is not None:
             axis_values["mc"] = mc
+            assert mc_total is not None
+            chunk_start = ((mc - 1) // mc_chunk) * mc_chunk + 1
+            chunk_end = min(chunk_start + mc_chunk - 1, mc_total)
+            chunk_count = chunk_end - chunk_start + 1
         expanded.append(
             Condition(
                 corner=corner,
@@ -383,6 +400,8 @@ def expand_conditions(
                 axes=axis_values,
                 mc_variations=mc_variations if mc is not None else None,
                 mc_seed=mc_seed if mc is not None else None,
+                mc_chunk_start=chunk_start,
+                mc_chunk_count=chunk_count,
             )
         )
     return expanded
@@ -527,6 +546,7 @@ def dependency_condition(design: Design, parent: Condition, measure_fn: Callable
         axes.pop("mc", None)
     else:
         axes["mc"] = mc
+    same_mc = mc is not None and mc == parent.mc
     return Condition(
         corner=corner,
         mc=mc,
@@ -535,6 +555,8 @@ def dependency_condition(design: Design, parent: Condition, measure_fn: Callable
         axes=axes,
         mc_variations=parent.mc_variations if mc is not None else None,
         mc_seed=parent.mc_seed if mc is not None else None,
+        mc_chunk_start=parent.mc_chunk_start if same_mc else mc,
+        mc_chunk_count=parent.mc_chunk_count if same_mc else 1,
     )
 
 

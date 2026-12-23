@@ -48,6 +48,9 @@ class SimRequest:
     temperature: float | None = None
     # MonteCarlo.seed when the user set one; None = simulator RNG default.
     mc_seed: int | None = None
+    # Chunked MC window (Spectre numruns=mc_chunk_count firstrun=mc_chunk_start).
+    mc_chunk_start: int | None = None
+    mc_chunk_count: int = 1
 
 
 @dataclass

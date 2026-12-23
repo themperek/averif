@@ -44,11 +44,17 @@ def wave_leaf(
     mc: int | None,
     axes: dict[str, Any] | None = None,
     extras: dict[str, Any] | None = None,
+    mc_chunk_start: int | None = None,
+    mc_chunk_count: int = 1,
 ) -> str:
     """Leaf under ``waves/<check>/``: ``ss__overdrive_0.01__tran_strobe``."""
     parts = [slug_token(corner or "tt")]
     if mc is not None:
-        parts.append(f"mc{int(mc):03d}")
+        if mc_chunk_start is not None and mc_chunk_count > 1:
+            end = int(mc_chunk_start) + int(mc_chunk_count) - 1
+            parts.append(f"mc{int(mc_chunk_start):03d}_{end:03d}")
+        else:
+            parts.append(f"mc{int(mc):03d}")
     for key, value in sorted((axes or {}).items()):
         if key == "mc":
             continue

@@ -193,10 +193,21 @@ class SpectreSimulator:
         )
         if save_line and not save_all:
             lines.append(f"save {save_line}")
+        mc_firstrun = (
+            request.mc_chunk_start
+            if (request.mc is not None and request.mc_chunk_start is not None and request.mc_chunk_count > 1)
+            else request.mc
+        )
+        mc_numruns = (
+            max(int(request.mc_chunk_count), 1)
+            if (request.mc is not None and request.mc_chunk_start is not None and request.mc_chunk_count > 1)
+            else 1
+        )
         lines.extend(
             _maybe_wrap_montecarlo(
                 analysis_lines,
-                request.mc,
+                mc_firstrun,
+                numruns=mc_numruns,
                 variations=request.mc_variations or "mismatch",
                 seed=request.mc_seed,
             )
@@ -284,9 +295,16 @@ class SpectreSimulator:
         ]
         return sorted(names, key=str.lower)
 
-    def dataset(self, raw_dir: Path, save: tuple[str, ...], resolved: dict[str, str]) -> dict[str, Wave]:
+    def dataset(
+        self,
+        raw_dir: Path,
+        save: tuple[str, ...],
+        resolved: dict[str, str],
+        *,
+        mc: int | None = None,
+    ) -> dict[str, Wave]:
         raw_dir = Path(raw_dir)
-        chosen, arrays = _read_primary_psf(raw_dir)
+        chosen, arrays = _read_primary_psf(raw_dir, mc_index=mc)
         if chosen == "dc":
             x_name = "dc" if "dc" in arrays else "time"
         else:
@@ -328,8 +346,8 @@ class SpectreSimulator:
             )
         return waves
 
-    def oppoint(self, raw_dir: Path) -> OpPoint | None:
-        files = find_analysis_files(Path(raw_dir))
+    def oppoint(self, raw_dir: Path, *, mc: int | None = None) -> OpPoint | None:
+        files = find_analysis_files(Path(raw_dir), mc_index=mc)
         info_path = files.get("oppoint")
         if info_path is None:
             return None
@@ -346,8 +364,8 @@ class SpectreSimulator:
         return OpPoint(devices)
 
 
-def _read_primary_psf(raw_dir: Path) -> tuple[str, dict[str, Any]]:
-    files = find_analysis_files(raw_dir)
+def _read_primary_psf(raw_dir: Path, *, mc_index: int | None = None) -> tuple[str, dict[str, Any]]:
+    files = find_analysis_files(raw_dir, mc_index=mc_index)
     for kind in ("stb", "ac", "noise", "dc", "tran"):
         if kind not in files:
             continue
@@ -358,7 +376,8 @@ def _read_primary_psf(raw_dir: Path) -> tuple[str, dict[str, Any]]:
             # ngspice-compatible name for the output noise density (V/sqrt(Hz)).
             arrays.setdefault("onoise_spectrum", arrays["out"])
         return kind, arrays
-    raise FileNotFoundError(f"no PSF analysis files under {raw_dir}")
+    suffix = f" (mc={mc_index})" if mc_index is not None else ""
+    raise FileNotFoundError(f"no PSF analysis files under {raw_dir}{suffix}")
 
 
 def _substitution_values(request: SimRequest, temperature: float | None) -> dict[str, str]:
@@ -399,27 +418,30 @@ def _maybe_wrap_montecarlo(
     analysis_lines: list[str],
     mc: int | None,
     *,
+    numruns: int = 1,
     variations: str = "mismatch",
     seed: int | None = None,
 ) -> list[str]:
-    """Run one MC realization per sample: numruns=1, firstrun=<mc>.
+    """Wrap analyses in a Spectre ``montecarlo`` block (single draw or chunk).
 
-    The ``seed=`` token is emitted only when the user set ``MonteCarlo.seed``;
-    then bisect trials for the same ``mc`` index share the same statistics
-    draw. Without a user seed, Spectre's RNG default applies.
+    ``firstrun=<mc>`` with ``numruns=<numruns>`` generates the exact same
+    realizations for sample indices ``firstrun .. firstrun + numruns - 1`` as
+    individual ``numruns=1`` runs with the same ``seed``.
+    The ``seed=`` token is emitted only when the user set ``MonteCarlo.seed``.
     ``variations`` is Spectre's mismatch|process|all (from MonteCarlo.variations).
     Requires a ``statistics`` block in the corner (see generated ``mc.scs``).
-    ``donominal=no`` excludes the nominal run from the single-sample draw.
+    ``donominal=no`` excludes the nominal run from the draw(s).
     """
     if mc is None:
         return analysis_lines
     firstrun = max(int(mc), 1)
+    runs = max(int(numruns), 1)
     # Options statements are global; only analyses go inside the montecarlo block.
     options = [line for line in analysis_lines if " options " in f" {line} "]
     seed_token = f"seed={seed} " if seed is not None else ""
     wrapped = options + [
         (
-            f"mcAverif montecarlo numruns=1 firstrun={firstrun} {seed_token}"
+            f"mcAverif montecarlo numruns={runs} firstrun={firstrun} {seed_token}"
             f"variations={variations} donominal=no savefamilyplots=yes {{"
         )
     ]

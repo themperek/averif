@@ -608,6 +608,9 @@ class Context:
         # Hashes of sims that failed before a Run was returned. The result row
         # keeps them so `averif why` can open sim.log.
         self.failed_sims: list[str] = []
+        # Depth counter > 0 while evaluating inside ctx.bisect() so chunked MC
+        # never wastes a multi-run chunk on one-off bisection trial parameters.
+        self._in_search: int = 0
 
     def param(self, name: str) -> float:
         if name not in self._params:
@@ -702,7 +705,11 @@ class Context:
             if self.trace.sims:
                 self.trace.sims[-1].search = True
             return TraceValue("bisect")
-        return run_bisect(predicate, lo, hi, tol, max_iter=max_iter)
+        self._in_search += 1
+        try:
+            return run_bisect(predicate, lo, hi, tol, max_iter=max_iter)
+        finally:
+            self._in_search -= 1
 
     @property
     def marks(self) -> list[Mark]:

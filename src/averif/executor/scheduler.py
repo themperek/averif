@@ -152,8 +152,15 @@ def _finalize(engine: Engine) -> int:
 
 
 def _cond_sort_key(cond: Condition) -> tuple:
+    # Run chunk leaders (offset 0 within each chunk) first so parallel worker
+    # slots each launch a distinct Spectre MC chunk instead of parking on one.
+    if cond.mc is not None and cond.mc_chunk_start is not None and cond.mc_chunk_count > 1:
+        chunk_offset = int(cond.mc) - int(cond.mc_chunk_start)
+    else:
+        chunk_offset = 0
     return (
         cond.corner,
+        chunk_offset,
         -1 if cond.mc is None else int(cond.mc),
         tuple(sorted((key, repr(val)) for key, val in cond.axes.items())),
     )

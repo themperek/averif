@@ -53,12 +53,24 @@ class FigureContext:
             raise FileNotFoundError(
                 f"row for {self.check_id} has {len(sims)} sim hash(es); cannot load index {index}"
             )
-        return self.load_waves(sims[index])
+        mc: int | None = None
+        if isinstance(row, dict) or hasattr(row, "__getitem__"):
+            try:
+                raw_mc = row["cond.mc"]
+            except (KeyError, IndexError, TypeError):
+                raw_mc = None
+            if raw_mc is not None and not (isinstance(raw_mc, float) and np.isnan(raw_mc)):
+                try:
+                    mc = int(raw_mc)
+                except (TypeError, ValueError):
+                    mc = None
+        return self.load_waves(sims[index], mc=mc)
 
-    def load_waves(self, sim_hash: str) -> dict[str, Wave]:
+    def load_waves(self, sim_hash: str, *, mc: int | None = None) -> dict[str, Wave]:
         """Load waveforms for a sim hash from store ``raw/``."""
-        if sim_hash in self._wave_cache:
-            return self._wave_cache[sim_hash]
+        cache_key: Any = (sim_hash, mc) if mc is not None else sim_hash
+        if cache_key in self._wave_cache:
+            return self._wave_cache[cache_key]
 
         if self.store_path is None:
             raise FileNotFoundError(f"missing wave cache for {sim_hash[:12]} (no store_path)")
@@ -87,8 +99,9 @@ class FigureContext:
             resolved = {token: token.split(":", 1)[-1] if token.startswith("role:") else token for token in save}
 
         simulator = str(meta.get("simulator") or self.engine_name)
-        waves = _dataset_from_raw(simulator, record.raw_dir, save, resolved)
-        self._wave_cache[sim_hash] = waves
+        use_mc = mc if (mc is not None and int(meta.get("mc_chunk_count") or 1) > 1) else None
+        waves = _dataset_from_raw(simulator, record.raw_dir, save, resolved, mc=use_mc)
+        self._wave_cache[cache_key] = waves
         return waves
 
 
@@ -97,11 +110,18 @@ def _dataset_from_raw(
     raw_dir: Path,
     save: tuple[str, ...] | list[str],
     resolved: dict[str, str],
+    *,
+    mc: int | None = None,
 ) -> dict[str, Wave]:
     try:
         adapter = create_adapter(simulator)
     except Exception as exc:
         raise FileNotFoundError(f"cannot load raw/ for simulator {simulator!r}") from exc
+    if mc is not None:
+        try:
+            return adapter.dataset(raw_dir, tuple(save), resolved, mc=mc)
+        except TypeError:
+            pass
     return adapter.dataset(raw_dir, tuple(save), resolved)
 
 

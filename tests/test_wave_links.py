@@ -39,6 +39,19 @@ def test_wave_leaf_mc_padded():
     assert "mc007" in leaf
 
 
+def test_wave_leaf_mc_chunk_range():
+    leaf = wave_leaf(
+        analysis="tran_autotrim",
+        corner="mc",
+        mc=7,
+        axes={"mc": 7},
+        mc_chunk_start=1,
+        mc_chunk_count=25,
+    )
+    assert "mc001_025" in leaf
+    assert "mc007" not in leaf
+
+
 def test_wave_leaf_truncates_long_names_with_unique_hash():
     many_a = {f"param_long_name_{i:02d}": i * 1.25e-3 for i in range(15)}
     many_b = dict(many_a)

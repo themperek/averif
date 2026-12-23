@@ -123,19 +123,51 @@ def _series_from_data(data: Any) -> np.ndarray | None:
     return np.asarray(data)
 
 
-def find_analysis_files(raw_dir: Path) -> dict[str, Path]:
-    """Map analysis kinds to PSF files under a Spectre raw directory."""
+_MC_ITER_RE = None
+
+
+def _mc_iteration_number(filename: str) -> int | None:
+    """Extract 1-based Spectre MC iteration index from ``mcAverif-003_...``."""
+    global _MC_ITER_RE
+    if _MC_ITER_RE is None:
+        import re
+
+        _MC_ITER_RE = re.compile(r"(?:^|[^0-9])mcaverif-0*(\d+)_", re.IGNORECASE)
+    match = _MC_ITER_RE.search(filename)
+    return int(match.group(1)) if match else None
+
+
+def find_analysis_files(raw_dir: Path, *, mc_index: int | None = None) -> dict[str, Path]:
+    """Map analysis kinds to PSF files under a Spectre raw directory.
+
+    When ``mc_index`` is given (e.g. for a chunked Spectre MC ``raw/`` containing
+    ``mcAverif-001_...`` .. ``mcAverif-025_...``), prefer files matching that
+    exact 1-based MC iteration index; if none carry an iteration prefix, fall
+    back to non-indexed files.
+    """
     raw_dir = Path(raw_dir)
-    mapping: dict[str, Path] = {}
     if not raw_dir.is_dir():
-        return mapping
-    for path in sorted(raw_dir.rglob("*")):
-        if not path.is_file():
-            continue
+        return {}
+    candidates = [
+        path
+        for path in sorted(raw_dir.rglob("*"))
+        if path.is_file()
+        and not path.name.lower().endswith((".montecarlo", ".mcdata"))
+    ]
+    if mc_index is not None:
+        target = int(mc_index)
+        matched = [p for p in candidates if _mc_iteration_number(p.name) == target]
+        if matched:
+            candidates = matched
+        else:
+            # If the raw dir contains indexed MC files for other runs, don't
+            # silently return a different sample's waveforms.
+            if any(_mc_iteration_number(p.name) is not None for p in candidates):
+                return {}
+
+    mapping: dict[str, Path] = {}
+    for path in candidates:
         name = path.name.lower()
-        # Monte Carlo scalar/summary sidecars are not waveform PSFs.
-        if name.endswith(".montecarlo") or name.endswith(".mcdata"):
-            continue
         if name.endswith(".ac") or name == "ac.ac":
             mapping["ac"] = path
         elif name.endswith(".info"):

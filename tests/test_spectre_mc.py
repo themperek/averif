@@ -121,3 +121,45 @@ def test_spectre_render_escapes_angle_bracket_bus_nets_and_aliases_unescape(tmp_
     # Already escaped names must not be double-escaped.
     assert _escape_spectre_net(r"pixel.trimbit\<0\>") == r"pixel.trimbit\<0\>"
     assert "pixel.trimbit<0>" in _aliases(r"pixel.trimbit\<0\>")
+
+
+def test_montecarlo_chunked_wrap_and_psf_lookup(tmp_path: Path):
+    lines = _maybe_wrap_montecarlo(["tran_t tran stop=5u"], 26, numruns=25, seed=42)
+    assert lines[0].startswith("mcAverif montecarlo numruns=25 firstrun=26 seed=42 ")
+
+    sim = SpectreSimulator()
+    rendered = sim.render(
+        _spectre_request(
+            tmp_path,
+            mc=28,
+            mc_seed=42,
+            mc_variations="mismatch",
+            mc_chunk_start=26,
+            mc_chunk_count=25,
+        )
+    )
+    assert "mcAverif montecarlo numruns=25 firstrun=26 seed=42 variations=mismatch" in rendered.text
+
+    raw = tmp_path / "raw_chunk"
+    raw.mkdir()
+    (raw / "mcAverif_tran.montecarlo").write_bytes(b"meta")
+    f1 = raw / "mcAverif-001_tran.tran.tran"
+    f2 = raw / "mcAverif-002_tran.tran.tran"
+    f1.write_bytes(b"psf1")
+    f2.write_bytes(b"psf2")
+    assert find_analysis_files(raw, mc_index=1)["tran"] == f1
+    assert find_analysis_files(raw, mc_index=2)["tran"] == f2
+    assert find_analysis_files(raw, mc_index=3) == {}
+
+
+def test_scheduler_sorts_chunk_leaders_first():
+    from averif.executor.scheduler import _cond_sort_key
+    from averif.planner import Condition
+
+    conds = [
+        Condition("mc", mc, {}, {}, {"mc": mc}, "mismatch", 42, ((mc - 1) // 25) * 25 + 1, 25)
+        for mc in range(1, 51)
+    ]
+    ordered = [c.mc for c in sorted(conds, key=_cond_sort_key)]
+    assert ordered[:2] == [1, 26]
+    assert ordered[2:4] == [2, 27]

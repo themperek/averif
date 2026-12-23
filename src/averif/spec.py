@@ -143,6 +143,8 @@ class MonteCarlo:
     def __post_init__(self) -> None:
         if self.samples < 1:
             raise PlanError(f"MonteCarlo.samples must be >= 1, got {self.samples}")
+        if self.chunk < 1:
+            raise PlanError(f"MonteCarlo.chunk must be >= 1, got {self.chunk}")
         if self.stat not in MC_STATS:
             raise PlanError(f"MonteCarlo.stat must be one of {sorted(MC_STATS)}, got {self.stat!r}")
         if self.variations not in MC_VARIATIONS:
