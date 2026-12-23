@@ -102,3 +102,27 @@ def test_render_figures_writes_png_and_analytic(tmp_path: Path):
     assert "assets/C1_delay_vs_overdrive.png" in md
     assert "Corner sensitivity" not in md  # different title
     assert "Summary" in md
+
+
+def test_plot_false_suppresses_figures_but_keeps_analytics(tmp_path: Path):
+    directory = tmp_path / "inv"
+    directory.mkdir()
+    frame = pd.DataFrame(
+        [
+            {"check": "C1", "status": "ok", "value": 50e-12, "cond.corner": "tt", "cond.overdrive": 0.01},
+            {"check": "C1", "status": "ok", "value": 80e-12, "cond.corner": "tt", "cond.overdrive": 0.02},
+        ]
+    )
+    parquet = directory / "results.parquet"
+    frame.to_parquet(parquet, index=False)
+
+    check = Check(
+        id="C1",
+        text="delay",
+        measure=demo_delay,
+        limit=lt("100ps"),
+        plot=False,
+    )
+    artifacts = render_figures(directory, checks=[check], results_path=parquet)
+    assert [item["kind"] for item in artifacts] == ["analytic"]
+    assert not (directory / "assets").exists()

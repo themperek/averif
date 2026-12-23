@@ -171,6 +171,7 @@ class Check:
     informative: bool = False
     status: str = "confirmed"
     tags: list[str] = field(default_factory=list)
+    plot: bool = True
 
     @property
     def measure_name(self) -> str:
@@ -210,6 +211,7 @@ class Spec:
         informative: bool = False,
         status: str = "confirmed",
         tags: list[str] | None = None,
+        plot: bool = True,
     ) -> Check:
         if any(existing.id == id for existing in self.checks):
             raise PlanError(f"duplicate check id {id!r}")
@@ -232,6 +234,7 @@ class Spec:
             informative=informative,
             status=status,
             tags=tag_list,
+            plot=plot,
         )
         self.checks.append(item)
         return item

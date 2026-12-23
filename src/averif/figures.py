@@ -157,20 +157,21 @@ def render_figures(
             store_path=store_path,
             engine_name=engine_name,
         )
-        custom_figs = measure_figures(check.measure)
-        for fig_def in custom_figs:
-            artifact = _render_figure(assets, check, fig_def, df, fig_ctx)
-            if artifact is not None:
-                artifacts.append(artifact)
-        if not custom_figs:
-            default_df = df
-            if check.mc is not None and not df.empty:
-                condition = worst.get(check.id) or {}
-                axes = df.filter(regex=r"^cond\.")
-                default_df = df.loc[[matches_condition(row, condition) for row in axes.to_dict("records")]]
-            default_artifact = _render_default_figure(assets, check, default_df, fig_ctx)
-            if default_artifact is not None:
-                artifacts.append(default_artifact)
+        if check.plot:
+            custom_figs = measure_figures(check.measure)
+            for fig_def in custom_figs:
+                artifact = _render_figure(assets, check, fig_def, df, fig_ctx)
+                if artifact is not None:
+                    artifacts.append(artifact)
+            if not custom_figs:
+                default_df = df
+                if check.mc is not None and not df.empty:
+                    condition = worst.get(check.id) or {}
+                    axes = df.filter(regex=r"^cond\.")
+                    default_df = df.loc[[matches_condition(row, condition) for row in axes.to_dict("records")]]
+                default_artifact = _render_default_figure(assets, check, default_df, fig_ctx)
+                if default_artifact is not None:
+                    artifacts.append(default_artifact)
         for analytic_def in measure_analytics(check.measure):
             artifact = _render_analytic(check, analytic_def, df)
             if artifact is not None:
