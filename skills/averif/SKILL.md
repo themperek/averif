@@ -22,6 +22,7 @@ compatibility: Requires `averif` installed in the active Python environment (`pi
    - **Spectre portability inside `.subckt`:** in SPICE `.subckt` files that may run under Spectre (`simulator lang=spice`), write bare parameter names (`Ibias vdd nbias ibias`, not `{ibias}`).
 4. **Honest statuses.** Never silently clamp or invent numbers for failed/unconverged/cutoff circuits — return `invalid("clear reason")` so the check becomes `NOT_EVALUATED`.
 5. **Every custom `@measure` needs:** a concise docstring (LaTeX math ok), `run.mark_*` annotations where meaningful, and a fast `SyntheticContext` unit test in `tests/`.
+6. **Never shell out to `averif sim` for campaigns.** `averif sim` is for interactive single-point debugging only. For characterization sweeps, measurement correlation, threshold binary searches, or Monte Carlo campaigns, **always** declare checks in `spec.py` (`informative=True`, `over=`, `points=`, `mc=MonteCarlo(...)`) and run `averif run`. Writing a Python wrapper around `averif sim` loses parallelism, caching, `mc_seed`, chunked Spectre MC, scorecards, and figures.
 
 ## Workflow: "I Have This Netlist — Set Up and Verify It"
 
@@ -55,15 +56,39 @@ Follow this sequence when a user hands you a circuit netlist (`*.cir` / `*.scs`)
    averif run [design] --profile smoke
    averif show                      # print latest scorecard.md
    averif why <CHECK_ID>            # inspect failing conditions + sim log
+   averif waves <CHECK_ID> --raw    # resolve raw/PSF paths (even on cache hits)
    averif sim [design] --analysis ac --plot
    ```
    - Checks with identical measure inputs share one evaluation but are graded separately. A missing required condition makes the affected check `NOT_EVALUATED`.
-   - **Monte Carlo:** `samples` applies to each corner and sweep point. The requested statistic must pass at every condition; the scorecard shows the condition with the smallest margin. Missing, duplicate, or invalid draws make the check `NOT_EVALUATED`. `std` and `mean+3std` need at least two draws per condition. `seed` defaults to `42`; use `seed=None` to leave seeding to the simulator.
+   - **Monte Carlo:** `samples` applies to each corner and sweep point. The requested statistic must pass at every condition; the scorecard shows the condition with the smallest margin. Missing, duplicate, or invalid draws make the check `NOT_EVALUATED`. `std` and `mean+3std` need at least two draws per condition. `seed` defaults to `42`; use `seed=None` to leave seeding to the simulator. On Spectre, non-bisect MC checks automatically run in chunks of `MonteCarlo.chunk` (default `25`, `numruns=chunk firstrun=...`) while remaining bit-exact per draw; set `chunk=1` for single-draw processes.
 7. **Iterate fast without wasting sims:**
    - Re-run measures on cached waveforms after editing `spec.py`/`measures.py`: `averif check` (defaults to `latest`, zero new sims).
    - Pin baselines and diff iterations: `averif keep --as v1`, edit, `averif run --as v2`, `averif compare v1 v2`.
    - Explore design parameters: `averif sweep [design] --vary ibias=10u:30u:5 --profile smoke`.
    - Verify on both engines when portable `.cir` benches are used: `--sim ngspice` and `--sim spectre`.
+
+## Campaigns, Characterization & Correlation (Without Shelling Out)
+
+`spec.py` + `averif run` is **not** limited to pass/fail limits. Use `informative=True` checks with `over=`, `points=`, `mc=MonteCarlo(...)`, `ctx.need()`, `ctx.bisect()`, `@measure.analytic`, and `@measure.figure` for full characterization or silicon-correlation campaigns:
+
+```python
+# measures.py
+@measure(unit="V")
+def v50_threshold(ctx, energy_kev: float):
+    vbias = ctx.need(dac_bias, corner="tt", mc=None)       # shared nominal bias (cached once)
+    return ctx.bisect(lambda v: hits(ctx.sim("tran", params={"vb": vbias, "vcmp": v}, save=["hit"])),
+                      lo=0.2, hi=0.8, tol=1e-3)
+
+# spec.py — campaign sweep + chunked MC (never a loop around `averif sim`)
+spec.check(id="GAIN_SWEEP", text="V50 vs energy", measure=v50_threshold,
+           over={"energy_kev": [5.9, 17.5, 25.3]}, informative=True, tags=["gain"])
+spec.check(id="V50_MC", text="Pixel mismatch (200 draws)", measure=v50_fast_sar,
+           corners=["mc"], mc=MonteCarlo(samples=200, chunk=25, stat="std", seed=42),
+           informative=True, tags=["mc"])
+```
+
+- Run subsets by tag: `averif run --tags gain` or `averif run --only V50_MC`.
+- Need all circuit net voltages saved for debugging? Pass `save=["allpub"]` (Spectre public schematic nets, skipping internal device pins) or `save=["all"]` (every node), then run `averif waves <CHECK_ID> --raw` to get the exact PSF file path even on cache hits.
 
 ## Schematics via RNL (`* @RNL` 0.4)
 

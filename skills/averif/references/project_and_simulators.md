@@ -94,7 +94,9 @@ cload = "1p"
 - **Inside SPICE `.subckt` definitions**, avoid `{param}` braces on element values (e.g. write `Ibias vdd nbias ibias`, not `{ibias}`) — Spectre rejects braced subcircuit parameter references inside `simulator lang=spice`.
 - **Spectre-only `.scs` benches** (such as `stb` with `iprobe`) are automatically routed to `spectre`; under `--sim ngspice` they are honestly marked `NOT_EVALUATED`.
 - **ngspice + OSDI (e.g., IHP SG13G2 PSP103VA):** unquoted `pre_osdi` paths; compiled `.osdi` files live in `examples/pdk/ihp_sg13g2/osdi/` or `$AVERIF_OSDI_DIR`.
-- **Spectre + Verilog-A:** uses `ahdl_include` via corner `.scs` files (`TYPE` on the **model** card, not the instance); compiled AHDL cache is shared in `store/ahdlcmi/`.
+- **Spectre + Verilog-A:** configure `[simulator.spectre].verilog_a = ["va/model.va"]` (emits `ahdl_include` automatically) or include in corner `.scs` files (`TYPE` on the **model** card, not the instance); compiled AHDL cache is shared in `store/ahdlcmi/`.
+- **Spectre save modes & bus names:** selective `save=[...]` is the default (angle-bracket bus nets like `"pixel.trimbit<0>"` are escaped automatically to `\<0\>` in `top.scs` and read back unescaped). For full-net debugging, `save=["allpub"]` emits `saveOptions options save=allpub` (public schematic nets, smaller PSF) and `save=["all"]` / `save=["*"]` emits `save=all`.
+- **Spectre chunked Monte Carlo:** non-bisect MC checks group draws into chunks of `MonteCarlo.chunk` (default `25`) using `numruns=<chunk> firstrun=<start>`, producing bit-exact realizations per sample while cutting Spectre startup overhead. Bisection (`ctx.bisect()`) automatically runs single-draw (`numruns=1`) so trial parameters never waste extra draws.
 - **Spectre `mos1` noise:** set `tox=...` on Level-1 models and `noisemod=3` in `.scs` cards to match SPICE3/ngspice flicker+thermal noise equations.
 
 ## Portable Loop-Gain Stability (Tian Method)
