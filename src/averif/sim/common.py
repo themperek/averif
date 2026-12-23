@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
+import subprocess
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -92,6 +94,72 @@ def merge_sim_log(work_dir: Path, stdout: str, stderr: str) -> str:
     if log_file.is_file():
         parts.append(log_file.read_text(encoding="utf-8", errors="replace"))
     return "\n".join(part for part in parts if part)
+
+
+def load_setup_env(
+    setup: str | Path | None,
+    *,
+    base_dir: Path | None = None,
+    base_env: dict[str, str] | None = None,
+    timeout_s: float = 30.0,
+) -> dict[str, str]:
+    """Return a subprocess environment after optionally sourcing ``[simulator].setup``.
+
+    ``setup`` may be a path to a shell script (resolved relative to ``base_dir``
+    when relative) or an inline shell snippet (for example ``export VAR=1``).
+    """
+    env0 = dict(base_env) if base_env is not None else os.environ.copy()
+    text = str(setup or "").strip()
+    if not text:
+        return env0
+
+    candidate = Path(text).expanduser()
+    if not candidate.is_absolute() and base_dir is not None:
+        candidate = (Path(base_dir) / candidate).resolve()
+
+    if candidate.is_file():
+        cmd = ["bash", "-c", 'source "$1" >/dev/null && env -0', "_", str(candidate)]
+    elif any(ch in text for ch in (" ", "\t", ";", "&", "|", "=")):
+        cmd = ["bash", "-c", f"{text} >/dev/null && env -0"]
+    else:
+        raise RuntimeError(f"simulator setup script not found: {candidate}")
+
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=str(base_dir) if base_dir is not None else None,
+            capture_output=True,
+            text=True,
+            env=env0,
+            timeout=timeout_s,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise RuntimeError(f"simulator setup failed: {exc}") from exc
+
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout or "").strip()
+        raise RuntimeError(
+            f"simulator setup failed (exit {proc.returncode})"
+            + (f": {detail}" if detail else "")
+        )
+
+    parsed: dict[str, str] = {}
+    for entry in proc.stdout.split("\0"):
+        if "=" not in entry:
+            continue
+        key, value = entry.split("=", 1)
+        parsed[key] = value
+    return parsed
+
+
+def find_binary(binary: str, env: dict[str, str]) -> str | None:
+    """Resolve ``binary`` against the filesystem or ``env['PATH']``."""
+    if Path(binary).is_file():
+        return binary
+    env_path = env.get("PATH")
+    if env_path == os.environ.get("PATH"):
+        return shutil.which(binary)
+    return shutil.which(binary, path=env_path)
 
 
 def run_sim_process(

@@ -25,6 +25,8 @@ from averif.sim.base import (
 )
 from averif.sim.common import (
     broadcast_wave,
+    find_binary,
+    load_setup_env,
     lookup_signal,
     prepare_work_dir,
     run_sim_process,
@@ -58,6 +60,8 @@ class SpectreSimulator:
         options: dict[str, Any] | None = None,
         rawfmt: str = "psfbin",
         verilog_a: Iterable[Path | str] | None = None,
+        setup: str | Path | None = None,
+        setup_dir: Path | None = None,
         timeout_s: int = DEFAULT_TIMEOUT_S,
     ):
         self.binary = binary
@@ -71,17 +75,32 @@ class SpectreSimulator:
         }
         self.rawfmt = str(rawfmt or "psfbin")
         self.verilog_a: list[Path] = [Path(path).resolve() for path in (verilog_a or ())]
+        self.setup = str(setup or "").strip()
+        self.setup_dir = Path(setup_dir).resolve() if setup_dir is not None else None
+        self._cached_env: dict[str, str] | None = None
+
+    def _sim_env(self) -> dict[str, str]:
+        if not self.setup:
+            return os.environ.copy()
+        if self._cached_env is None:
+            self._cached_env = load_setup_env(self.setup, base_dir=self.setup_dir)
+        return dict(self._cached_env)
 
     def version(self) -> str:
-        if not shutil.which(self.binary):
+        try:
+            env = self._sim_env()
+        except RuntimeError:
+            return "spectre-unknown"
+        resolved = find_binary(self.binary, env)
+        if not resolved:
             return "spectre-missing"
         try:
             proc = subprocess.run(
-                [self.binary, "-W"],
+                [resolved, "-W"],
                 capture_output=True,
                 text=True,
                 timeout=30,
-                env=os.environ.copy(),
+                env=env,
             )
         except (OSError, subprocess.TimeoutExpired):
             return "spectre-unknown"
@@ -199,7 +218,17 @@ class SpectreSimulator:
     def run(self, rendered: Rendered, work_dir: Path) -> dict[str, Any]:
         work_dir = Path(work_dir)
         deck_path, raw_dir = prepare_work_dir(rendered, work_dir)
-        if not shutil.which(self.binary):
+        try:
+            env = self._sim_env()
+        except RuntimeError as exc:
+            return {
+                "ok": False,
+                "returncode": 127,
+                "log": str(exc),
+                "raw_dir": raw_dir,
+            }
+        resolved = find_binary(self.binary, env)
+        if not resolved:
             return {
                 "ok": False,
                 "returncode": 127,
@@ -210,7 +239,7 @@ class SpectreSimulator:
         # max_jobs can exceed the free licenses; queue for one instead of failing.
         license_wait_s = _license_wait_s()
         cmd = [
-            self.binary,
+            resolved,
             "+l",
             str(work_dir / "sim.log"),
             "+lqtimeout",
@@ -226,7 +255,7 @@ class SpectreSimulator:
         returncode, log = run_sim_process(
             cmd,
             work_dir=work_dir,
-            env=os.environ.copy(),
+            env=env,
             timeout=self.timeout_s + license_wait_s if self.timeout_s else None,
         )
         ok = returncode == 0 and "fatal" not in log.lower()
@@ -527,6 +556,8 @@ def get_simulator(
     options: dict[str, Any] | None = None,
     rawfmt: str = "psfbin",
     verilog_a: Iterable[Path | str] | None = None,
+    setup: str | Path | None = None,
+    setup_dir: Path | None = None,
 ) -> SpectreSimulator:
     return SpectreSimulator(
         binary=binary,
@@ -534,4 +565,6 @@ def get_simulator(
         options=options,
         rawfmt=rawfmt,
         verilog_a=verilog_a,
+        setup=setup,
+        setup_dir=setup_dir,
     )

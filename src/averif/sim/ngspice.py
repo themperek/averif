@@ -17,6 +17,8 @@ from averif.render import substitute
 from averif.sim.base import Rendered, SimRequest, require_save_list, wants_save_all
 from averif.sim.common import (
     broadcast_wave,
+    find_binary,
+    load_setup_env,
     lookup_signal,
     prepare_work_dir,
     run_sim_process,
@@ -70,6 +72,8 @@ class NgspiceSimulator:
         *,
         options: dict[str, Any] | None = None,
         num_threads: int | None = None,
+        setup: str | Path | None = None,
+        setup_dir: Path | None = None,
         timeout_s: int = DEFAULT_TIMEOUT_S,
     ):
         self.binary = resolve_ngspice_binary(binary)
@@ -79,17 +83,32 @@ class NgspiceSimulator:
         }
         # None = ngspice's own default; only a user-configured value is applied.
         self.num_threads = None if num_threads is None else max(1, int(num_threads))
+        self.setup = str(setup or "").strip()
+        self.setup_dir = Path(setup_dir).resolve() if setup_dir is not None else None
+        self._cached_env: dict[str, str] | None = None
+
+    def _sim_env(self) -> dict[str, str]:
+        if not self.setup:
+            return os.environ.copy()
+        if self._cached_env is None:
+            self._cached_env = load_setup_env(self.setup, base_dir=self.setup_dir)
+        return dict(self._cached_env)
 
     def version(self) -> str:
-        if not Path(self.binary).is_file() and not shutil.which(self.binary):
+        try:
+            env = self._sim_env()
+        except RuntimeError:
+            return "ngspice-unknown"
+        resolved = find_binary(self.binary, env)
+        if not resolved:
             return "ngspice-missing"
         try:
             proc = subprocess.run(
-                [self.binary, "-v"],
+                [resolved, "-v"],
                 capture_output=True,
                 text=True,
                 timeout=30,
-                env=os.environ.copy(),
+                env=env,
             )
         except (OSError, subprocess.TimeoutExpired):
             return "ngspice-unknown"
@@ -221,7 +240,17 @@ class NgspiceSimulator:
 
     def run(self, rendered: Rendered, work_dir: Path) -> dict[str, Any]:
         deck_path, raw_dir = prepare_work_dir(rendered, work_dir)
-        if not Path(self.binary).is_file() and not shutil.which(self.binary):
+        try:
+            env = self._sim_env()
+        except RuntimeError as exc:
+            return {
+                "ok": False,
+                "returncode": 127,
+                "log": str(exc),
+                "raw_dir": raw_dir,
+            }
+        resolved = find_binary(self.binary, env)
+        if not resolved:
             return {
                 "ok": False,
                 "returncode": 127,
@@ -229,7 +258,6 @@ class NgspiceSimulator:
                 "raw_dir": raw_dir,
             }
 
-        env = os.environ.copy()
         # Match [simulator.ngspice].num_threads when the user configured it.
         # ngspice is linked with OpenMP and otherwise starts several threads;
         # max_jobs is the other axis. When unset, leave ngspice's own default
@@ -241,7 +269,7 @@ class NgspiceSimulator:
         else:
             env.pop("OMP_NUM_THREADS", None)
             env.pop("OMP_THREAD_LIMIT", None)
-        cmd = [self.binary, "-b", "-o", str(Path(work_dir) / "sim.log"), str(deck_path)]
+        cmd = [resolved, "-b", "-o", str(Path(work_dir) / "sim.log"), str(deck_path)]
 
         # Single attempt, deck exactly as rendered. averif never rewrites
         # simulation parameters (integration method, gmin, tolerances, ...):

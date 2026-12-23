@@ -58,6 +58,8 @@ def _make_ngspice(config: ProjectConfig | None, _store_root: Path | None) -> Sim
         timeout_s=config.timeout_s,
         options=config.ngspice_options,
         num_threads=config.ngspice_num_threads,
+        setup=config.simulator_setup,
+        setup_dir=config.root,
     )
 
 
@@ -73,6 +75,8 @@ def _make_spectre(config: ProjectConfig | None, store_root: Path | None) -> Simu
         options=config.spectre_options,
         rawfmt=config.spectre_rawfmt,
         verilog_a=config.spectre_verilog_a,
+        setup=config.simulator_setup,
+        setup_dir=config.root,
     )
 
 
