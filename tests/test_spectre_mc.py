@@ -78,3 +78,46 @@ def test_find_analysis_prefers_iteration_dc_over_montecarlo_sidecar(tmp_path: Pa
     wave.write_bytes(b"psf")
     found = find_analysis_files(raw)
     assert found["dc"] == wave
+
+
+def test_trace_run_accepts_any_wave_when_save_all_or_allpub():
+    import pytest
+    from averif.measure import TraceRun
+
+    for token in ("*", "all", "allpub"):
+        tr = TraceRun((token,))
+        assert tr.wave("v50_est") is not None
+        assert tr.wave("pixel.trimbit<0>") is not None
+
+    sel = TraceRun(("out",))
+    assert sel.wave("out") is not None
+    with pytest.raises(KeyError, match="was not saved"):
+        sel.wave("v50_est")
+
+
+def test_spectre_render_save_allpub_and_all(tmp_path: Path):
+    sim = SpectreSimulator()
+    r_pub = sim.render(_spectre_request(tmp_path, save=("allpub",), resolved={"allpub": "allpub"}))
+    assert "saveOptions options save=allpub" in r_pub.text
+    assert "\nsave " not in r_pub.text
+
+    r_all = sim.render(_spectre_request(tmp_path, save=("all",), resolved={"all": "all"}))
+    assert "saveOptions options save=all" in r_all.text
+    assert "\nsave " not in r_all.text
+
+    r_both = sim.render(
+        _spectre_request(tmp_path, save=("all", "allpub"), resolved={"all": "all", "allpub": "allpub"})
+    )
+    assert "saveOptions options save=all" in r_both.text
+
+
+def test_spectre_render_escapes_angle_bracket_bus_nets_and_aliases_unescape(tmp_path: Path):
+    from averif.sim.spectre import _aliases, _escape_spectre_net
+
+    sim = SpectreSimulator()
+    nets = ("v50_est", "pixel.trimbit<0>", "pixel.I31.I8<1>.net4")
+    rendered = sim.render(_spectre_request(tmp_path, save=nets, resolved={n: n for n in nets}))
+    assert r"save v50_est pixel.trimbit\<0\> pixel.I31.I8\<1\>.net4" in rendered.text
+    # Already escaped names must not be double-escaped.
+    assert _escape_spectre_net(r"pixel.trimbit\<0\>") == r"pixel.trimbit\<0\>"
+    assert "pixel.trimbit<0>" in _aliases(r"pixel.trimbit\<0\>")

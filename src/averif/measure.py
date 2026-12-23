@@ -3,13 +3,23 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
 import numpy as np
 
 from averif.errors import PlanError
 from averif.store.wave_links import slugify
 from averif.units import parse_number, parse_value
+
+# Opt-in full waveform dump. Default is selective: only `save=[...]` nets.
+# `allpub` emits Spectre `save=allpub` (public schematic nets, skipping internal
+# device nodes) and falls back to full save on engines without a public-only mode.
+SAVE_ALL_TOKENS = frozenset({"*", "all", "allpub"})
+
+
+def wants_save_all(save: Iterable[str]) -> bool:
+    """True when the measure explicitly requested every signal (`*` / `all` / `allpub`)."""
+    return any(str(token).lower() in SAVE_ALL_TOKENS for token in save)
 
 
 class Invalid:
@@ -479,7 +489,7 @@ class TraceRun:
         self.marks: list[Mark] = []
 
     def wave(self, signal_or_role: str, analysis: str | None = None) -> TraceWave:
-        if signal_or_role not in self._save:
+        if not wants_save_all(self._save) and signal_or_role not in self._save:
             raise KeyError(f"signal {signal_or_role!r} was not saved")
         return TraceWave()
 

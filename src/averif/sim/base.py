@@ -4,17 +4,19 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Iterable, Protocol
 
-from averif.measure import Wave
-
-# Opt-in full waveform dump. Default is selective: only `save=[...]` nets.
-SAVE_ALL_TOKENS = frozenset({"*", "all"})
+from averif.measure import SAVE_ALL_TOKENS, Wave, wants_save_all
 
 
-def wants_save_all(save: tuple[str, ...] | list[str]) -> bool:
-    """True when the measure explicitly requested every signal (`*` / `all`)."""
-    return any(str(token).lower() in SAVE_ALL_TOKENS for token in save)
+def spectre_save_mode(save: Iterable[str]) -> str:
+    """Return Spectre ``saveOptions`` mode: ``'all'``, ``'allpub'``, or ``'selected'``."""
+    lowered = {str(token).lower() for token in save}
+    if "*" in lowered or "all" in lowered:
+        return "all"
+    if "allpub" in lowered:
+        return "allpub"
+    return "selected"
 
 
 def require_save_list(save: tuple[str, ...], *, simulator: str) -> None:
@@ -23,7 +25,7 @@ def require_save_list(save: tuple[str, ...], *, simulator: str) -> None:
         return
     raise RuntimeError(
         f"{simulator}: ctx.sim(..., save=[...]) must list roles/nets to keep "
-        "(selective by default); use save=['*'] only for an explicit full dump"
+        "(selective by default); use save=['*'] or save=['allpub'] only for an explicit full dump"
     )
 
 

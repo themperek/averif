@@ -21,6 +21,7 @@ from averif.sim.base import (
     Rendered,
     SimRequest,
     require_save_list,
+    spectre_save_mode,
     wants_save_all,
 )
 from averif.sim.common import (
@@ -127,7 +128,8 @@ class SpectreSimulator:
         )
         analysis_lines = _analysis_lines(request, values)
 
-        save_all = wants_save_all(request.save)
+        save_mode = spectre_save_mode(request.save)
+        save_all = save_mode != "selected"
         if not save_all:
             require_save_list(request.save, simulator="spectre")
         save_nets = [
@@ -142,7 +144,7 @@ class SpectreSimulator:
         corner = Path(request.corner_file).resolve() if request.corner_file else None
         dut = Path(request.netlist).resolve()
         param_lines = " ".join(f"{name}={format_compact(float(val))}" for name, val in sorted(params.items()))
-        save_line = " ".join(save_nets) if save_nets else ""
+        save_line = " ".join(_escape_spectre_net(net) for net in save_nets) if save_nets else ""
         opt_parts: list[str] = []
         if temperature is not None:
             opt_parts.append(f"temp={float(temperature):.6g}")
@@ -186,7 +188,7 @@ class SpectreSimulator:
                 "",
                 "simulator lang=spectre",
                 *([options_stmt] if options_stmt else []),
-                "saveOptions options save=all" if save_all else "saveOptions options save=selected",
+                f"saveOptions options save={save_mode}",
             ]
         )
         if save_line and not save_all:
@@ -548,13 +550,21 @@ def _missing_signal_message(net: str, token: str, raw_dir: Path, analysis_kind: 
     return f"signal {net!r} (from {token!r}) missing in {raw_dir} ({hint})"
 
 
+def _escape_spectre_net(net: str) -> str:
+    """Escape Spectre bus delimiters ``<`` and ``>`` in ``save`` statements."""
+    return re.sub(r"(?<!\\)([<>])", r"\\\1", net)
+
+
 def _aliases(net: str) -> list[str]:
     names = [net]
-    if ":" in net:
-        names.append(net.replace(":", "."))
-    if net.lower() in ("vdd:p", "vdd.p"):
+    unescaped = net.replace(r"\<", "<").replace(r"\>", ">")
+    if unescaped != net:
+        names.append(unescaped)
+    if ":" in unescaped:
+        names.append(unescaped.replace(":", "."))
+    if unescaped.lower() in ("vdd:p", "vdd.p"):
         names.extend(["Vdd:p", "VDD:p", "vdd:p"])
-    if net.lower() in ("loopgain", "loop_gain"):
+    if unescaped.lower() in ("loopgain", "loop_gain"):
         names.extend(["loopGain", "LOOPGAIN", "loopgain"])
     return names
 
