@@ -39,6 +39,18 @@ def test_wave_leaf_mc_padded():
     assert "mc007" in leaf
 
 
+def test_wave_leaf_truncates_long_names_with_unique_hash():
+    many_a = {f"param_long_name_{i:02d}": i * 1.25e-3 for i in range(15)}
+    many_b = dict(many_a)
+    many_b["param_long_name_14"] = 999.0
+    leaf_a = wave_leaf(analysis="tran_autotrim", corner="mc", mc=1, axes=many_a)
+    leaf_b = wave_leaf(analysis="tran_autotrim", corner="mc", mc=1, axes=many_b)
+    assert len(leaf_a) <= 160
+    assert len(leaf_b) <= 160
+    assert leaf_a == wave_leaf(analysis="tran_autotrim", corner="mc", mc=1, axes=many_a)
+    assert leaf_a != leaf_b
+
+
 def test_allocate_sim_dir_nested(tmp_path: Path):
     waves = tmp_path / "inv" / "waves"
     dest = allocate_sim_dir(waves, sim_hash="ab" * 32, check_id="C1", leaf="tt__tran_strobe")

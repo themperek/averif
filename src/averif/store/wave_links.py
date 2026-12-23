@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 from pathlib import Path
 from typing import Any
 
 _SAFE = re.compile(r"[^A-Za-z0-9._+-]+")
 _SLUG = re.compile(r"[^a-z0-9]+")
+_MAX_LEAF_LEN = 160
 
 
 def slugify(text: str) -> str:
@@ -56,7 +58,11 @@ def wave_leaf(
             continue
         parts.append(f"{slug_token(key)}_{slug_token(value)}")
     parts.append(slug_token(analysis))
-    return "__".join(parts)
+    leaf = "__".join(parts)
+    if len(leaf) > _MAX_LEAF_LEN:
+        digest = hashlib.sha256(leaf.encode("utf-8")).hexdigest()[:12]
+        leaf = f"{leaf[:_MAX_LEAF_LEN - 14]}__{digest}"
+    return leaf
 
 
 def allocate_sim_dir(
