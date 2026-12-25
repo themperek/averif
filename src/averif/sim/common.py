@@ -75,11 +75,15 @@ def broadcast_wave(
 
 
 def prepare_work_dir(rendered: Rendered, work_dir: Path) -> tuple[Path, Path]:
-    """Create `work_dir`, write the rendered deck, and recreate a clean `raw/` directory."""
+    """Create `work_dir`, write the rendered deck and any auxiliary files, and recreate `raw/`."""
     work_dir = Path(work_dir)
     work_dir.mkdir(parents=True, exist_ok=True)
     deck_path = work_dir / rendered.filename
     deck_path.write_text(rendered.text, encoding="utf-8")
+    for rel_name, content in rendered.extra_files.items():
+        aux_path = work_dir / rel_name
+        aux_path.parent.mkdir(parents=True, exist_ok=True)
+        aux_path.write_text(content, encoding="utf-8")
     raw_dir = work_dir / "raw"
     if raw_dir.exists():
         shutil.rmtree(raw_dir)

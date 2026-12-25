@@ -1,0 +1,1 @@
+analysis stb1 acstb probe="vprobe" from=1 to=1e9 mode="dec" points=25

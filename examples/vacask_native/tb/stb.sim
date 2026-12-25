@@ -1,0 +1,5 @@
+// Native VACASK acstb loop-gain stability testbench (no CADNIP, no iprobe .scs).
+model _vsrc vsource
+vcm (inp 0) _vsrc dc=0
+xdut (inp inn out) opamp_2p gm1={gm1} r1={r1} c1={c1} gm2={gm2} r2={r2} c2={c2}
+vprobe (out inn) _vsrc dc=0

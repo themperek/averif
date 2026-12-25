@@ -16,12 +16,19 @@ binary = "spectre"
 rawfmt = "psfbin"
 options = { reltol = "1e-5", vabstol = "1e-8", iabstol = "1e-13" }
 
+[simulator.vacask]
+binary = "vacask"
+options = { reltol = "1e-4" }
+
 [corners]
 default = ["tt"]
 files = { tt = "models/tt.scs", ss = "models/ss.scs", ff = "models/ff.scs" }
 
 [corners.ngspice]
 files = { tt = "models/tt.cir", ss = "models/ss.cir", ff = "models/ff.cir" }
+
+[corners.vacask]
+files = { tt = "models/tt.sim", ss = "models/ss.sim", ff = "models/ff.sim" }
 
 [store]
 path = "store"

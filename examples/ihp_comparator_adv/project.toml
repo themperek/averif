@@ -18,5 +18,8 @@ files = { tt = "../pdk/ihp_sg13g2/tt.scs", ss = "../pdk/ihp_sg13g2/ss.scs", ff =
 # Real Open-PDK LV MOS corners (cornerMOSlv.lib mos_tt / mos_ss / mos_ff / mismatch).
 files = { tt = "../pdk/ihp_sg13g2/tt.cir", ss = "../pdk/ihp_sg13g2/ss.cir", ff = "../pdk/ihp_sg13g2/ff.cir", mc = "../pdk/ihp_sg13g2/mc.cir" }
 
+[corners.vacask]
+files = { tt = "../pdk/ihp_sg13g2/tt.sim", ss = "../pdk/ihp_sg13g2/ss.sim", ff = "../pdk/ihp_sg13g2/ff.sim", mc = "../pdk/ihp_sg13g2/mc.sim" }
+
 [store]
 path = "store"

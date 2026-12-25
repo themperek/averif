@@ -75,6 +75,28 @@ def _require_spectre(session: nox.Session) -> None:
         )
 
 
+def _require_vacask(session: nox.Session) -> None:
+    from averif.sim.vacask import probe_vacask, resolve_vacask_binary
+
+    binary = resolve_vacask_binary("vacask")
+    if not Path(binary).is_file() and shutil.which(binary) is None:
+        session.error(
+            "vacask not found on PATH; install VACASK 0.4+ (see `averif doctor`). "
+            "Use `nox -s unit` for simulator-free tests."
+        )
+    _ver, has_cadnip = probe_vacask(binary)
+    if not has_cadnip:
+        session.warn(
+            f"vacask at {binary} was built without CADNIP_PARSERS=ON; "
+            "only native .sim tests will run (portable .cir tests will skip)."
+        )
+    if not _has_osdi():
+        session.warn(
+            "compiled IHP OSDI models not found (psp103*.osdi); "
+            "IHP PDK tests will skip (compile with openvaf-r per examples/pdk/ihp_sg13g2/README.md)."
+        )
+
+
 def _pytest(session: nox.Session, *args: str) -> None:
     _require_pytest(session)
     session.run(sys.executable, "-m", "pytest", *args, *session.posargs)
@@ -82,22 +104,29 @@ def _pytest(session: nox.Session, *args: str) -> None:
 
 @nox.session(venv_backend="none")
 def ci(session: nox.Session) -> None:
-    """Default everything-except-Spectre run: unit + ngspice + examples (CI)."""
+    """Default everything-except-Spectre/VACASK run: unit + ngspice + examples (CI)."""
     _require_ngspice(session)
-    _pytest(session, "tests", "examples", "-m", "not spectre")
+    _pytest(session, "tests", "examples", "-m", "not spectre and not vacask")
 
 
 @nox.session(venv_backend="none")
 def unit(session: nox.Session) -> None:
     """Simulator-free tests only: synthetic, fake-engine, planner, deck rendering."""
-    _pytest(session, "tests", "examples", "-m", "not ngspice and not spectre")
+    _pytest(session, "tests", "examples", "-m", "not ngspice and not spectre and not vacask")
 
 
 @nox.session(venv_backend="none")
 def ngspice(session: nox.Session) -> None:
     """All live ngspice tests (dual-marked correlation tests excluded)."""
     _require_ngspice(session)
-    _pytest(session, "tests", "examples", "-m", "ngspice and not spectre")
+    _pytest(session, "tests", "examples", "-m", "ngspice and not spectre and not vacask")
+
+
+@nox.session(venv_backend="none")
+def vacask(session: nox.Session) -> None:
+    """All live VACASK tests (native .sim runs anywhere; .cir tests need Cadnip)."""
+    _require_vacask(session)
+    _pytest(session, "tests", "examples", "-m", "vacask and not spectre")
 
 
 @nox.session(venv_backend="none")
@@ -116,7 +145,19 @@ def examples_ngspice(session: nox.Session) -> None:
         "tests/test_examples_smoke.py",
         "tests/test_ihp_examples.py",
         "-m",
-        "ngspice and not spectre",
+        "ngspice and not spectre and not vacask",
+    )
+
+
+@nox.session(venv_backend="none")
+def examples_vacask(session: nox.Session) -> None:
+    """Smoke-run every example on VACASK."""
+    _require_vacask(session)
+    _pytest(
+        session,
+        "tests/test_examples_smoke.py",
+        "-m",
+        "vacask and not spectre",
     )
 
 
@@ -136,7 +177,8 @@ def examples_spectre(session: nox.Session) -> None:
 
 @nox.session(venv_backend="none")
 def all(session: nox.Session) -> None:
-    """Everything in one invocation: unit + both engines + correlations. Opt-in."""
+    """Everything in one invocation: unit + all engines + correlations. Opt-in."""
     _require_ngspice(session)
+    _require_vacask(session)
     _require_spectre(session)
     _pytest(session, "tests", "examples", "--with-spectre")

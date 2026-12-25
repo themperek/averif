@@ -106,6 +106,8 @@ class Plan:
                 routed.append(sim.routed_simulator)
         if "spectre" in routed:
             return "spectre"
+        if "vacask" in routed:
+            return "vacask"
         if routed:
             return routed[0]
         return self.project.simulator_default
@@ -296,7 +298,11 @@ def _validate_check(project: ProjectConfig, design: Design, check: Check) -> Non
         for name in point:
             _classify(name, measure, design, check.id)
     corners = check.corners if check.corners is not None else project.corners_default
-    known = set(project.corner_files) | set(project.ngspice_corner_files)
+    known = (
+        set(project.corner_files)
+        | set(project.ngspice_corner_files)
+        | set(project.vacask_corner_files)
+    )
     for name in corners:
         if name in known:
             continue
@@ -325,7 +331,11 @@ def _arg_names(measure: Callable) -> set[str]:
 
 
 def _require_known_corner(project: ProjectConfig, corner: str) -> None:
-    known = set(project.corner_files) | set(project.ngspice_corner_files)
+    known = (
+        set(project.corner_files)
+        | set(project.ngspice_corner_files)
+        | set(project.vacask_corner_files)
+    )
     if corner in known or (corner == NOMINAL_CORNER and not known):
         return
     known_text = ", ".join(sorted(known)) or NOMINAL_CORNER
@@ -437,7 +447,7 @@ def _cartesian(axes: list[tuple[str, str, list]]) -> list[dict]:
 def route_simulator(
     project: ProjectConfig, design: Design, analysis: str, tb: str | None = None
 ) -> str:
-    """`.scs` testbenches and analyses run on spectre. `.cir` uses the project default."""
+    """`.scs` runs on spectre, `.sim` runs on vacask, `.cir` uses the project default."""
     _key, path = design.testbench_for(analysis, tb=tb)
     suffixes = [path.suffix.lower()]
     template = design.analysis_template(analysis, tb=tb)
@@ -445,6 +455,8 @@ def route_simulator(
         suffixes.append(template.suffix.lower())
     if ".scs" in suffixes:
         return "spectre"
+    if ".sim" in suffixes:
+        return "vacask"
     return project.simulator_default
 
 

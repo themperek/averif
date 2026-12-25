@@ -2,7 +2,7 @@
 
 Start with the RC project in the [README](../README.md): `averif doctor`,
 `averif init hello`, `averif run`. This page covers writing a specification,
-running day-to-day verification, and using both ngspice and Spectre.
+running day-to-day verification, and using ngspice, VACASK, and Spectre.
 
 ## What a project is
 
@@ -112,6 +112,12 @@ binary = "ngspice"
 num_threads = 1                 # threads inside one ngspice; cores ≈ max_jobs × this (omit for ngspice default)
 options = { reltol = "1e-4", abstol = "1e-12" }
 
+[simulator.vacask]
+binary = "vacask"
+# num_threads = 1               # OpenMP threads (OMP_NUM_THREADS)
+# blas_threads = 1              # OPENBLAS_NUM_THREADS / MKL_NUM_THREADS
+# options = { reltol = "1e-4" }
+
 [simulator.spectre]
 binary = "spectre"
 rawfmt = "psfbin"               # or "psfascii"
@@ -124,6 +130,9 @@ files = { tt = "pdk/tt.scs", ss = "pdk/ss.scs", ff = "pdk/ff.scs", mc = "pdk/mc.
 
 [corners.ngspice]
 files = { tt = "pdk/tt.cir", ss = "pdk/ss.cir", ff = "pdk/ff.cir", mc = "pdk/mc.cir" }
+
+[corners.vacask]
+files = { tt = "pdk/tt.sim", ss = "pdk/ss.sim", ff = "pdk/ff.sim", mc = "pdk/mc.sim" }
 ```
 
 `[simulator].timeout` defaults to 600 seconds. Use a non-negative integer.
@@ -194,36 +203,45 @@ averif cache gc --keep-days 30
 `--profile smoke` runs checks tagged `smoke`; `--only B1,P1` runs specific IDs;
 `--corner ss` overrides the corner list for a quick check.
 
-## Dual-engine flows (ngspice and Spectre)
+## Multi-engine flows (ngspice, VACASK, and Spectre)
 
-`project.toml` sets `[simulator].default`. Pass `--sim ngspice` or
-`--sim spectre` to switch engines on the exact same `spec.py` and `design.toml`:
+`project.toml` sets `[simulator].default`. Pass `--sim ngspice`, `--sim vacask`,
+or `--sim spectre` to switch engines on the exact same `spec.py` and `design.toml`:
 
 - **Portable SPICE benches (`.cir`)** and `.cir` analysis templates (`.op`,
-  `.dc`, `.ac dec`, `.tran`, `.noise`) run on **both** ngspice and Spectre.
-  Spectre wraps SPICE testbenches in mixed-language `top.scs` decks and
-  translates `.cir` analysis directives automatically.
+  `.dc`, `.ac dec`, `.tran`, `.noise`) run on **ngspice**, **VACASK** (0.4+
+  built with Cadnip foreign parsers), and **Spectre**. VACASK includes the
+  SPICE deck via `include "circuit.cir" lang=ngspice` and translates analyses
+  into native `control` blocks; Spectre wraps SPICE testbenches in
+  mixed-language `top.scs` decks.
+- **VACASK-native benches (`.sim`)** — including native `acstb` loop-gain
+  stability — run on any VACASK binary without Cadnip (see
+  `examples/vacask_native/`) and stay `NOT_EVALUATED` under `--sim ngspice` or
+  `--sim spectre`.
 - **Spectre-native benches (`.scs`)** — such as `stb` with `iprobe` — stay
-  `NOT_EVALUATED` under `--sim ngspice` and run when you pass `--sim spectre`.
-  Spectre must be on `PATH` (`averif doctor` checks availability).
+  `NOT_EVALUATED` under `--sim ngspice` and `--sim vacask`, and run when you
+  pass `--sim spectre`. Each simulator binary must be on `PATH` (`averif doctor`
+  checks availability).
 - **Monte Carlo:** Spectre supports `variations="mismatch"`, `"process"`, and
   `"all"`. Non-bisect Spectre MC checks automatically run in `MonteCarlo.chunk`
   batches (default `25`, `numruns=chunk firstrun=...`, bit-exact per draw),
-  while `ctx.bisect()` stays single-draw (`numruns=1`). ngspice currently
-  supports `variations="mismatch"` via its `mc` corner. Each corner and sweep
+  while `ctx.bisect()` stays single-draw (`numruns=1`). ngspice and VACASK
+  currently support `variations="mismatch"` via their `mc` corner (`mc`
+  analysis with per-sample seed pinning on VACASK). Each corner and sweep
   point gets its own `mc.samples` draws. The
   limit must hold for the requested statistic at **every** condition, even
   with an explicit `worst=`. The scorecard reports the condition with the
   smallest margin and its statistics; `n_points` counts all draws.
   Missing, duplicate, or invalid samples make the check `NOT_EVALUATED`.
   `std` and `mean+3std` require at least two draws per condition.
-- **Cross-simulator correlation:** run the same check subset on both engines,
+- **Cross-simulator correlation:** run the same check subset on multiple engines,
   label each run, and diff the scorecards:
 
 ```bash
 averif run --profile opt --sim ngspice --as ng_opt
+averif run --profile opt --sim vacask --as vk_opt
 averif run --profile opt --sim spectre --as sp_opt
-averif compare ng_opt sp_opt
+averif compare ng_opt vk_opt
 ```
 
 `--sim fake` is an analytic stand-in **only** for the bundled OTA and
@@ -259,7 +277,9 @@ without manually unpacking the `sims` column.
 `examples/ihp_pixel_fe` use the Open PDK subset in `examples/pdk/ihp_sg13g2`.
 ngspice automatically discovers all `*.osdi` files next to the PDK corner
 (for IHP SG13G2: `psp103.osdi` and `psp103_nqs.osdi`, or override with
-`AVERIF_OSDI_DIR`). `averif doctor` prints the `openvaf-r` compile commands
+`AVERIF_OSDI_DIR`), and VACASK loads the same shared `osdi/` directory via its
+`.sim` corner wrappers (when compiled with VACASK 0.4's bundled OSDI 0.5
+`openvaf-r`). `averif doctor` prints the `openvaf-r` compile commands
 when OSDI files are missing.
 
 `openvaf-r` is in the public image

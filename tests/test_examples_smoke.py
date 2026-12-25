@@ -22,6 +22,7 @@ import pytest
 
 import averif
 from averif.report import scorecard_engine
+from averif.sim.vacask import probe_vacask, resolve_vacask_binary
 
 _EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 _DEFAULT_OSDI_DIR = _EXAMPLES / "pdk" / "ihp_sg13g2" / "osdi"
@@ -34,6 +35,9 @@ def _has_osdi() -> bool:
 
 
 _HAS_NGSPICE = shutil.which("ngspice") is not None
+_VACASK_BIN = resolve_vacask_binary()
+_HAS_VACASK = Path(_VACASK_BIN).is_file() or shutil.which(_VACASK_BIN) is not None
+_HAS_VACASK_CADNIP = _HAS_VACASK and probe_vacask(_VACASK_BIN)[1]
 _HAS_SPECTRE = shutil.which("spectre") is not None
 _HAS_OSDI = _has_osdi()
 
@@ -50,6 +54,8 @@ class SmokeCase:
     may_fail_checks: frozenset[str] = field(default_factory=frozenset)
     bands: dict[str, tuple[float, float]] = field(default_factory=dict)
     expect_exit_zero: bool = True
+    needs_cadnip: bool = True
+    simulators: tuple[str, ...] = ("ngspice", "vacask", "spectre")
 
 
 _CASES = [
@@ -71,6 +77,18 @@ _CASES = [
         checks=frozenset({"P1", "OP1", "G1"}),
         exact_checks=True,
         pass_checks=frozenset({"P1", "OP1", "G1"}),
+    ),
+    SmokeCase(
+        example="vacask_native",
+        design=None,
+        corner="nominal",
+        needs_osdi=False,
+        needs_cadnip=False,
+        simulators=("vacask",),
+        checks=frozenset({"BW1", "PM1"}),
+        exact_checks=True,
+        pass_checks=frozenset({"BW1", "PM1"}),
+        bands={"BW1": (1500.0, 1700.0), "PM1": (45.0, 95.0)},
     ),
     SmokeCase(
         example="ihp_ota_basic",
@@ -108,11 +126,17 @@ _CASES = [
 
 def _params():
     for case in _CASES:
-        for simulator in ("ngspice", "spectre"):
+        for simulator in case.simulators:
             if simulator == "ngspice":
                 available = _HAS_NGSPICE and (_HAS_OSDI if case.needs_osdi else True)
                 reason = "ngspice or compiled IHP OSDI not available"
                 marks = [pytest.mark.ngspice, pytest.mark.skipif(not available, reason=reason)]
+            elif simulator == "vacask":
+                cadnip_ok = _HAS_VACASK_CADNIP if case.needs_cadnip else True
+                osdi_ok = _HAS_OSDI if case.needs_osdi else True
+                available = _HAS_VACASK and cadnip_ok and osdi_ok
+                reason = "vacask (with CADNIP/OSDI if required) not available"
+                marks = [pytest.mark.vacask, pytest.mark.skipif(not available, reason=reason)]
             else:
                 marks = [
                     pytest.mark.spectre,

@@ -26,6 +26,7 @@ _EXAMPLES = _REPO / "examples"
 EXAMPLE_NAMES = (
     "cmos_inverter",
     "ota_full_flow",
+    "vacask_native",
     "ihp_ota_basic",
     "ihp_comparator_adv",
     "ihp_pixel_fe",
@@ -47,18 +48,32 @@ def _spectre_opted_in(config: pytest.Config) -> bool:
     return os.environ.get("AVERIF_WITH_SPECTRE", "").strip().lower() in ("1", "true", "yes", "on")
 
 
+def _vacask_available() -> bool:
+    from averif.sim.vacask import resolve_vacask_binary
+
+    binary = resolve_vacask_binary("vacask")
+    return Path(binary).is_file() or shutil.which(binary) is not None
+
+
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
-    if _spectre_opted_in(config):
-        return
-    skip = pytest.mark.skip(
-        reason=(
-            "Spectre is opt-in (needs a license): pass --with-spectre / "
-            "AVERIF_WITH_SPECTRE=1, or use `nox -s spectre` / `nox -s all`"
+    if not _spectre_opted_in(config):
+        skip_spectre = pytest.mark.skip(
+            reason=(
+                "Spectre is opt-in (needs a license): pass --with-spectre / "
+                "AVERIF_WITH_SPECTRE=1, or use `nox -s spectre` / `nox -s all`"
+            )
         )
-    )
-    for item in items:
-        if item.get_closest_marker("spectre") is not None:
-            item.add_marker(skip)
+        for item in items:
+            if item.get_closest_marker("spectre") is not None:
+                item.add_marker(skip_spectre)
+
+    if not _vacask_available():
+        skip_vacask = pytest.mark.skip(
+            reason="vacask not found on PATH (install VACASK 0.4+ or run `averif doctor`)"
+        )
+        for item in items:
+            if item.get_closest_marker("vacask") is not None:
+                item.add_marker(skip_vacask)
 
 
 @pytest.fixture(scope="session")

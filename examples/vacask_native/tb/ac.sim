@@ -1,0 +1,4 @@
+// Native VACASK AC testbench for RC low-pass filter.
+model _vsrc vsource
+vin (in 0) _vsrc dc=0 mag=1
+xdut (in out) rc_lpf r={rval} c={cval}

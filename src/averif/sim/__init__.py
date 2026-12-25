@@ -10,6 +10,7 @@ from averif.sim.base import Simulator
 from averif.sim.fake import FakeSimulator
 from averif.sim.ngspice import NgspiceSimulator
 from averif.sim.spectre import SpectreSimulator
+from averif.sim.vacask import VacaskSimulator
 
 if TYPE_CHECKING:
     from averif.config import ProjectConfig
@@ -80,15 +81,31 @@ def _make_spectre(config: ProjectConfig | None, store_root: Path | None) -> Simu
     )
 
 
+def _make_vacask(config: ProjectConfig | None, _store_root: Path | None) -> Simulator:
+    if config is None:
+        return VacaskSimulator()
+    return VacaskSimulator(
+        binary=config.vacask_binary,
+        timeout_s=config.timeout_s,
+        options=config.vacask_options,
+        num_threads=config.vacask_num_threads,
+        blas_threads=config.vacask_blas_threads,
+        setup=config.simulator_setup,
+        setup_dir=config.root,
+    )
+
+
 register_simulator("fake", _make_fake)
 register_simulator("ngspice", _make_ngspice)
 register_simulator("spectre", _make_spectre)
+register_simulator("vacask", _make_vacask)
 
 __all__ = [
     "FakeSimulator",
     "NgspiceSimulator",
     "Simulator",
     "SpectreSimulator",
+    "VacaskSimulator",
     "available_simulators",
     "create_adapter",
     "register_simulator",

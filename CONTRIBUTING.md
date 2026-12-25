@@ -31,20 +31,25 @@ binaries come from `PATH`.
 
 | Session | Runs |
 | :--- | :--- |
-| `nox` / `nox -s ci` (default) | unit + ngspice + examples on ngspice — the CI command (`.github/workflows/ci.yml`) |
+| `nox` / `nox -s ci` (default) | unit + ngspice + examples on ngspice |
 | `nox -s unit` | synthetic/fake/planner/deck tests, no simulator needed |
 | `nox -s ngspice` | all live ngspice tests |
-| `nox -s examples_ngspice` | smoke-run every example on ngspice |
-| `nox -s examples_spectre` | smoke-run every example on Spectre (opt-in) |
+| `nox -s vacask` | all live VACASK tests (native `.sim` + `.cir` when Cadnip is present) |
+| `nox -s examples_ngspice` | smoke-run every ngspice example |
+| `nox -s examples_vacask` | smoke-run every VACASK example (incl. CADNIP-free `vacask_native`) |
+| `nox -s examples_spectre` | smoke-run every Spectre example (opt-in) |
 | `nox -s spectre` | all live Spectre tests + correlations (opt-in) |
-| `nox -s all` | everything, both engines, one invocation (opt-in) |
+| `nox -s all` | everything across all available engines in one invocation (opt-in for Spectre) |
 
+GitHub Actions (`.github/workflows/ci.yml`) runs `python3 -m nox -s ci vacask`.
 Spectre never runs by default: `spectre`-marked tests are skip-marked unless
 `--with-spectre` / `AVERIF_WITH_SPECTRE=1` is given (see
 `tests/conftest.py`), so plain `pytest` cannot burn a license either. The
 ngspice sessions preflight `ngspice` on `PATH` and the compiled IHP OSDI
 (locally built, gitignored — see `examples/pdk/ihp_sg13g2/README.md`) and
-fail loudly instead of silently skipping.
+fail loudly instead of silently skipping; VACASK sessions warn and skip
+`.cir` / IHP cases cleanly when Cadnip or OSDI is absent while still running
+native `.sim` tests.
 
 The public image [iic-osic-tools](https://github.com/iic-jku/iic-osic-tools)
 provides ngspice and `openvaf-r` (for example on Rocky Linux).

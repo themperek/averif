@@ -1,0 +1,23 @@
+// Pure native VACASK DUT using only built-in OSDI resistor/capacitor and vccs.
+load "resistor.osdi"
+load "capacitor.osdi"
+
+model _r resistor
+model _c capacitor
+model _gm vccs
+
+subckt rc_lpf (in out)
+  parameters r=1k c=100n
+  r1 (in out) _r r=r
+  c1 (out 0) _c c=c
+ends
+
+subckt opamp_2p (inp inn out)
+  parameters gm1=1m r1=100k c1=100p gm2=1m r2=10k c2=0.1p
+  g1 (n1 0 inp inn) _gm gain=gm1
+  r_1 (n1 0) _r r=r1
+  c_1 (n1 0) _c c=c1
+  g2 (out 0 n1 0) _gm gain=gm2
+  r_2 (out 0) _r r=r2
+  c_2 (out 0) _c c=c2
+ends

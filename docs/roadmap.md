@@ -14,26 +14,26 @@ and the dual-engine full-flow suite is done (`tests/test_full_flow.py`).
    - `averif bug-report`, writing a redacted `bug_report.md` with no netlists, models or paths.
    - The skill rule: show the draft to the user, search for duplicates, run `gh issue create` only after an explicit yes.
    - `.github/ISSUE_TEMPLATE/bug.yml` with a "no NDA or PDK data" checkbox.
-3. **CI.** Nox sessions are ready (`noxfile.py`: bare `nox` = unit + ngspice + examples on ngspice, Spectre opt-in only and structurally excluded by `tests/conftest.py`). Remaining: a GitHub Action running bare `nox` on an ngspice image with compiled OSDI (fake, templates, IHP examples). Spectre tests stay local — no license in CI.
+3. **CI — done.** `.github/workflows/ci.yml` runs `python3 -m nox -s ci vacask` on the `iic-osic-tools` container with VACASK 0.4 and shared OSDI 0.5 models (unit + ngspice + VACASK + all examples). Spectre tests stay local (`--with-spectre`) — no license in CI.
 4. **Docs site.** mkdocs with mkdocstrings on GitHub Pages, the learning path below (glossary, circuit ladder, OTA worksheet), a tutorial that grows the RC example (sweep, Monte Carlo, keep/compare), and a short "Compared to CACE" section.
 
-## What Is Still Missing for Full IC Flows (ngspice + Spectre)
+## What Is Still Missing for Full IC Flows (ngspice + VACASK + Spectre)
 
-Current capability matrix for analog/mixed-signal signoff across both engines:
+Current capability matrix for analog/mixed-signal signoff across all three engines:
 
-| Capability | ngspice | Spectre | Notes / Gap |
-| :--- | :--- | :--- | :--- |
-| Portable `.cir` decks (`.op`, `.dc`, `.ac`, `.tran`, `.noise`) | Done | Done | Same `spec.py` / `design.toml` runs on both |
-| Stability / loop gain | Done (Tian `.cir`) | Done (`stb` + Tian `.cir`) | `lib.tian_phase_margin` runs on both; Spectre `stb`/`iprobe` also supported |
-| Device operating point (`gm/Id`, `Vdsat`, region) | Done (`run.oppoint()`) | Done (`dcOpInfo`) | `run.oppoint()`, `lib.min_saturation_margin`, `averif sim --devices`; transient SOA & schemdraw OP annotation planned |
-| Default worst-case waveform PNGs (`marks` overlaid) | Done | Done | Auto-rendered when no custom `@figure` exists |
-| Monte Carlo `mismatch` (per-sample) | Done | Done (chunked) | Spectre batches via `MonteCarlo.chunk`; still need `mean-3std`, `cpk`, per-PVT grouping, ngspice batching |
-| Monte Carlo `process` / `all` | Missing | Done | ngspice adapter currently rejects `process` and `all` |
-| Multi-corner CLI (`--corner tt,ss,ff`) | Missing | Missing | Single `--corner` only today |
-| Post-layout (PEX / DSPF) flow | Partial | Partial | Multi-design layout works; need DSPF include + documented PEX test |
-| Spectral / distortion (`FFT`, `THD`, `SNDR`, `SFDR`) | Missing | Missing | Need `Wave` FFT/distortion helpers |
-| RF / Periodic (`pss`, `pnoise`, `pac`, `trannoise`) | N/A | Missing | Spectre adapter & PSF support planned |
-| Dual-engine end-to-end full-flow pytest suite | Done | Done (when licensed) | `examples/ota_full_flow` + `tests/test_full_flow.py` (ngspice, Spectre, correlation) |
+| Capability | ngspice | VACASK | Spectre | Notes / Gap |
+| :--- | :--- | :--- | :--- | :--- |
+| Portable `.cir` decks (`.op`, `.dc`, `.ac`, `.tran`, `.noise`) | Done | Done (Cadnip) | Done | Same `spec.py` / `design.toml` runs on all three; native `.sim` runs on VACASK without Cadnip |
+| Stability / loop gain | Done (Tian `.cir`) | Done (`acstb` + Tian `.cir`) | Done (`stb` + Tian `.cir`) | `lib.tian_phase_margin` runs on all three; native `acstb` (VACASK) and `stb`/`iprobe` (Spectre) also supported |
+| Device operating point (`gm/Id`, `Vdsat`, region) | Done (`run.oppoint()`) | Done (`print instance`) | Done (`dcOpInfo`) | `run.oppoint()`, `lib.min_saturation_margin`, `averif sim --devices`; transient SOA & schemdraw OP annotation planned |
+| Default worst-case waveform PNGs (`marks` overlaid) | Done | Done | Done | Auto-rendered when no custom `@figure` exists |
+| Monte Carlo `mismatch` (per-sample) | Done | Done | Done (chunked) | Spectre batches via `MonteCarlo.chunk`; still need `mean-3std`, `cpk`, per-PVT grouping, ngspice/VACASK batching |
+| Monte Carlo `process` / `all` | Missing | Missing | Done | ngspice and VACASK adapters currently reject `process` and `all` |
+| Multi-corner CLI (`--corner tt,ss,ff`) | Missing | Missing | Missing | Single `--corner` only today |
+| Post-layout (PEX / DSPF) flow | Partial | Partial | Partial | Multi-design layout works; need DSPF include + documented PEX test |
+| Spectral / distortion (`FFT`, `THD`, `SNDR`, `SFDR`) | Missing | Missing | Missing | Need `Wave` FFT/distortion helpers |
+| RF / Periodic (`pss`, `pnoise`, `pac`, `trannoise`) | N/A | Missing | Missing | Spectre adapter & PSF support planned |
+| Multi-engine end-to-end full-flow pytest suite | Done | Done | Done (when licensed) | `examples/ota_full_flow` + `tests/test_full_flow.py` + `tests/test_vacask_adapter.py` |
 
 Prioritized gaps for full analog/mixed-signal signoff flows tested on both
 ngspice and Spectre:

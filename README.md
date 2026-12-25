@@ -106,7 +106,7 @@ netlist, testbench and all three measurements.
 
 Requirements in `spec.py` select the measurements, limits and simulation
 conditions (corners, parameter sweeps and Monte Carlo). Testbenches use native
-SPICE syntax or simulator-specific syntax where needed. Both ngspice and
+SPICE syntax or simulator-specific syntax where needed. ngspice, VACASK, and
 Spectre are supported.
 
 The report includes specification margins and the worst-case conditions.
@@ -116,8 +116,8 @@ running the simulations again (`averif check --from`).
 ## Getting started
 
 Install from [PyPI](https://pypi.org/project/averif/) using Python 3.11+
-(preferably in a virtual environment). Install ngspice 42+ separately and
-make sure it is on your `PATH`.
+(preferably in a virtual environment). Install ngspice 42+, VACASK 0.4+, or
+Spectre separately and make sure it is on your `PATH`.
 
 ```bash
 python -m pip install averif

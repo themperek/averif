@@ -24,7 +24,7 @@ replaying design discussions.
 11. Checks, aggregation and status
 12. Deterministic reports, plots and interactive viewer
 13. Command line
-14. Simulator adapters (`fake`, `ngspice`, `spectre`)
+14. Simulator adapters (`fake`, `ngspice`, `vacask`, `spectre`)
 15. Generic measure library (`averif.lib`)
 16. Testing strategy
 17. Multi-block scaling & porting reference designs
@@ -39,7 +39,7 @@ replaying design discussions.
 | `averif init` (`rc`, `ota`) / `averif doctor` | Done |
 | Projects without `[corners]` (file-less `nominal` corner) | Done |
 | `averif sim` one-off render and run | Done |
-| `--sim ngspice` \| `spectre` | Done (ngspice: no Spectre-only `stb`) |
+| `--sim ngspice` \| `vacask` \| `spectre` | Done (ngspice/vacask: no Spectre-only `stb`; vacask supports native `acstb`) |
 | `--sim fake` | Opt-in stand-in for the bundled OTA and comparator; scorecards labeled synthetic |
 | `averif.lib` (12 measures) | Done |
 | Labels, `keep`, `compare` (+ `compare.md`), `publish`, `cache gc` | Done |
@@ -177,10 +177,10 @@ at runtime.
 flowchart TD
   spec["spec.py<br/>Spec, spec.check, limits, sweeps, MonteCarlo, requires"] --> planner
   measures["measures.py<br/>Linear @measure functions using Context (sim, need, bisect)"] --> planner
-  design["design.toml + netlists<br/>DUT (.cir/.scs), [testbenches], [analyses], [roles], [parameters]"] --> planner
+  design["design.toml + netlists<br/>DUT (.cir/.sim/.scs), [testbenches], [analyses], [roles], [parameters]"] --> planner
   planner["Planner<br/>Expand axes, trace Context DAG, dedupe sims, check cache -> plan.md"] --> executor
   executor["Executor<br/>License-capped DAG scheduler, adaptive bisection, events.jsonl"] --> adapters
-  adapters["Simulator Adapters<br/>fake, ngspice (.cir/.raw), spectre (.scs+.cir/psfbin)"] --> store
+  adapters["Simulator Adapters<br/>fake, ngspice (.cir/.raw), vacask (.sim+.cir/.raw), spectre (.scs+.cir/psfbin)"] --> store
   store["Store<br/>Content-addressed runs + results.parquet + scorecard.yaml"] --> report
   report["Deterministic Report<br/>report.py -> scorecard.md + assets/*.png<br/>(averif view deferred)"]
 ```
@@ -256,15 +256,20 @@ averif/
       common.py            Shared adapter helpers (substitution, signal lookup, broadcast, log merge, npz waves)
       fake.py              FakeSimulator implementing Simulator (opt-in analytic stand-in)
       ngspice.py           ngspice adapter (.cir rendering, generic *.osdi discovery, .raw reader, Monte Carlo)
+      vacask.py            VACASK adapter (native .sim + CADNIP lang=ngspice .cir rendering, acstb, .raw reader, oppoint, MC)
       spectre.py           Spectre adapter (mixed .scs/.cir rendering, configurable options/rawfmt, psfbin via psf-parser)
       psf/                 Spectre PSF helpers (pip psf-parser + ascii fallback)
     lib/                   Built-in measures (section 15)
     viewer/                Stubs for deferred averif view (M5)
   tests/
   examples/
-    pdk/ihp_sg13g2/        Bundled IHP SG13G2 (tt/ss/ff .scs Spectre, .cir ngspice)
+    pdk/ihp_sg13g2/        Bundled IHP SG13G2 (tt/ss/ff/mc .scs Spectre, .cir ngspice, .sim VACASK)
+    cmos_inverter/         Minimal Level-1 CMOS inverter timing demo
+    vacask_native/         Pure native VACASK (.sim) RC AC + 2-pole acstb demo (no CADNIP, no PDK)
+    ota_full_flow/         Self-contained Level-1 5T OTA full-flow reference
     ihp_ota_basic/         Multi-design 5T OTA (ota_5t / ota_5t_wide)
     ihp_comparator_adv/    Flat latched comparator (bisection, MC, recovery)
+    ihp_pixel_fe/          Timepix3-style hybrid pixel front-end
 ```
 
 ### 5.2 User project layout
@@ -323,7 +328,7 @@ may use SI suffixes (`"100f"`, `"10m"`, `"1.2"`, `"20u"`), parsed by
 name = "ihp_comparator_adv"
 
 [simulator]
-default = "spectre"             # "ngspice" | "spectre" | "fake"
+default = "spectre"             # "ngspice" | "vacask" | "spectre" | "fake"
 setup = ""                      # Optional shell script sourced before simulator invocation
 max_jobs = 16                   # Shared license cap (overridable via AVERIF_MAX_JOBS)
 timeout = 600                   # Seconds per process; 0 disables averif's timeout
@@ -333,6 +338,12 @@ slots_dir = "~/.averif/slots"   # Cross-process flock directory
 binary = "ngspice"
 num_threads = 1                 # OpenMP threads inside one ngspice (only emitted when set)
 options = { reltol = "1e-4", abstol = "1e-12" }
+
+[simulator.vacask]
+binary = "vacask"
+num_threads = 1                 # OpenMP threads (-n); only passed when set
+blas_threads = 1                # OpenBLAS threads (-b); only passed when set
+options = {}                    # Emitted as `options k=v` inside VACASK control
 
 [simulator.spectre]
 binary = "spectre"
@@ -351,6 +362,11 @@ files = { tt = "../pdk/ihp_sg13g2/tt.scs", ss = "../pdk/ihp_sg13g2/ss.scs",
 files = { tt = "../pdk/ihp_sg13g2/tt.cir", ss = "../pdk/ihp_sg13g2/ss.cir",
           ff = "../pdk/ihp_sg13g2/ff.cir" }
 
+[corners.vacask]
+# Optional VACASK-native (.sim) corner overrides
+files = { tt = "../pdk/ihp_sg13g2/tt.sim", ss = "../pdk/ihp_sg13g2/ss.sim",
+          ff = "../pdk/ihp_sg13g2/ff.sim", mc = "../pdk/ihp_sg13g2/mc.sim" }
+
 [store]
 path = "store"
 
@@ -364,17 +380,18 @@ keV = { base = "C", factor = 4.3653e-17 }
 ```toml
 name = "latched_comparator"
 description = "StrongARM dynamic latched comparator in IHP SG13G2"
-netlist = "dut/dut.cir"         # .cir (SPICE) or .scs (Spectre); path relative to design root
+netlist = "dut/dut.cir"         # .cir (SPICE), .sim (VACASK), or .scs (Spectre); path relative to design root
 based_on = "reference"          # Optional baseline design name for `averif compare`
 schematic = "schematic.py"      # Optional operating-point diagram renderer
 
 [testbenches]
 tb_latch    = "tb/latch.cir"    # Portable SPICE testbench
 tb_recovery = "tb/recovery.cir" # Second SPICE testbench
+# tb_stb    = "tb/stb.sim"      # VACASK-native testbench (auto-routes checks to vacask)
 # tb_stb    = "tb/stb.scs"      # Spectre-native testbench (auto-routes checks to spectre)
 
 [analyses]
-# Maps analysis name -> testbench key (template file resolved in analyses/<name>.{cir,scs})
+# Maps analysis name -> testbench key (template file resolved in analyses/<name>.{cir,sim,scs})
 tran_strobe   = "tb_latch"
 tran_recovery = "tb_recovery"
 
@@ -922,7 +939,7 @@ averif init <name> [--template rc|ota]                      Copy a starter proje
 averif doctor                                               One line per tool and the command that fixes a gap
 averif list [designs|checks|measures|analyses|testbenches|labels]
 averif plan [<design>] [--only C1,O1] [--tags smoke,opt] [--profile opt] [--corner ss] [--set k=v]
-averif run [<design>] [same options] [--sim fake|ngspice|spectre] [--as LABEL] [--force]
+averif run [<design>] [same options] [--sim fake|ngspice|vacask|spectre] [--as LABEL] [--force]
 averif sweep [<design>] --vary p=a:b:n [--only C1] [--tags opt] [--profile opt] [--sim …] [--as LABEL] [--force]
 averif check --from <invocation|label>                      Recompute measures from cached waveforms
 averif report <invocation|label>                            Regenerate scorecard.md, assets/, devices.md
@@ -1103,6 +1120,30 @@ sets `provenance.synthetic: true`.
   a user template are not invented — Spectre defaults apply wherever the user
   supplied nothing.
 
+### 14.4 `vacask` (`src/averif/sim/vacask.py`)
+
+- **Native `.sim` and portable `.cir` rendering:** Native `.sim` testbenches
+  and analyses render directly into `top.sim` (and auto-route in `averif plan`).
+  Portable SPICE `.cir` testbenches render an auxiliary `circuit.cir`
+  (`Rendered.extra_files`) loaded via `include "circuit.cir" lang=ngspice`
+  (requires VACASK 0.4+ built with Cadnip foreign parsers). SPICE `.op`, `.dc`,
+  `.ac`, `.tran`, and `.noise` templates translate into native VACASK `control`
+  statements; SPICE PWL sources (including `.param` expressions and `dc`/`ac`
+  prefixes) are lifted to native `vsource`/`isource` lines in `top.sim`.
+- **Selective saves & output formats:** Emits `save v(...)/i(...)` (or
+  `dv(...)/di(...)` for AC) unless `save=["*"]`, and reads VACASK binary `.raw`
+  files via `averif.sim.raw.read_raw`. Maps VACASK `acstb` loop gain (`w`) to
+  `loopGain`, takes \(\sqrt{\text{onoise}}\) for `onoise_spectrum`, and
+  extracts transistor operating points via `print hierarchy` +
+  `print instance(...)` for standalone `op` analyses.
+- **Monte Carlo & OSDI:** Wraps MC trials in `mc mc1 samples=1 seed=<N> lh=0`.
+  Uses `[simulator.vacask]` (`binary`, `options`, `num_threads`, `blas_threads`)
+  and `[corners.vacask.files]`. When `lang=ngspice` is active alongside a
+  custom `psp103.osdi` (e.g. IHP SG13G2 PSP 103.8), a run-local
+  `--extra-tomlfile` aliases `psp103v4.osdi` to the same realpath so CADNIP's
+  auto-load does not collide. One `osdi/` directory compiled with VACASK 0.4's
+  bundled `openvaf-r` (OSDI 0.5) is shared by both `ngspice-47` and `vacask 0.4`.
+
 ---
 
 ## 15. Generic measure library (`averif.lib`)
@@ -1158,24 +1199,28 @@ linearly otherwise. Measures the library does not cover belong in the project
    deduplication, unit mismatch errors, unknown parameter/role errors,
    content-hash caching, `averif check --from` recomputation, `flock` slot
    contention, and deterministic `scorecard.yaml` / `scorecard.md` output.
-3. **Simulator integration tests (`@pytest.mark.ngspice`, `@pytest.mark.spectre`):**
-   Round-trip checks on `examples/ihp_ota_basic` and
-   `examples/ihp_comparator_adv`, plus `psfbin` vs. `psfascii` numerical
-   equivalence. The `averif init` templates run under ngspice in
-   `tests/test_init.py`, including the OTA input polarity and the RC pole.
-4. **Nox sessions (`noxfile.py`) — ngspice default, Spectre opt-in:**
+3. **Simulator integration tests (`@pytest.mark.ngspice`, `@pytest.mark.vacask`, `@pytest.mark.spectre`):**
+   Round-trip checks on `examples/ihp_ota_basic`, `examples/ihp_comparator_adv`,
+   `examples/vacask_native` (pure `.sim`, no CADNIP), and `tests/test_vacask_adapter.py`
+   (native `ac`/`tran`/`acstb`, OP oppoints, MC seeds, ngspice correlation), plus
+   `psfbin` vs. `psfascii` numerical equivalence. The `averif init` templates run
+   under ngspice in `tests/test_init.py`, including the OTA input polarity and
+   the RC pole.
+4. **Nox sessions (`noxfile.py`) — ngspice default, VACASK & Spectre sessions:**
    Nox is a thin front-end over the markers above, reusing the `./venv`
    interpreter (`venv_backend="none"`); simulator binaries come from `PATH`.
-   Bare `nox` (`ci`) runs unit + ngspice + the example smoke matrix
-   (`tests/test_examples_smoke.py`, every example on ngspice) and is the
-   future CI command. `examples_ngspice`/`examples_spectre` run just the
-   smoke matrix on one engine; `spectre` and `all` (everything, both
-   engines, correlations) are explicit opt-ins. `tests/conftest.py`
+   Bare `nox` (`ci`) runs unit + ngspice + the ngspice example smoke matrix
+   (`tests/test_examples_smoke.py`). `vacask` runs all live VACASK tests
+   (native `.sim` runs on any VACASK binary; `.cir` tests skip cleanly when
+   Cadnip is absent). `examples_ngspice`/`examples_vacask`/`examples_spectre`
+   run just the smoke matrix on one engine; `spectre` and `all` (everything,
+   all engines, correlations) are explicit opt-ins. `tests/conftest.py`
    skip-marks `spectre` tests unless `--with-spectre` /
    `AVERIF_WITH_SPECTRE=1`, so no default invocation can burn a license;
    ngspice sessions preflight the binary and compiled OSDI and fail loudly
    rather than skipping green. GitHub CI (`.github/workflows/ci.yml`,
-   ngspice-only, OSDI compiled in the job) runs bare `nox`.
+   installing VACASK 0.4 and compiling shared OSDI 0.5 models for both
+   `ngspice` and `vacask`) runs `python3 -m nox -s ci vacask`.
 
 ---
 

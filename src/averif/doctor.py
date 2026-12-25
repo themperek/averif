@@ -45,18 +45,25 @@ def collect_checks(
     cwd: Path | None = None,
     importer=importlib.import_module,
     probe_ngspice=None,
+    probe_vacask=None,
 ) -> list[Check]:
     """One check per tool. ``FAIL`` is a missing ngspice or matplotlib.
 
     ``probe_ngspice(binary)`` returns ``(major_version or None, has_osdi)``.
+    ``probe_vacask(binary)`` returns ``(version_text or None, has_cadnip)``.
     """
     env = os.environ if environ is None else environ
     root = Path.cwd() if cwd is None else Path(cwd)
     probe = _probe_ngspice if probe_ngspice is None else probe_ngspice
+    v_probe = _probe_vacask if probe_vacask is None else probe_vacask
     binary = which("ngspice")
+    vacask_bin = which("vacask")
+    spectre_bin = which("spectre")
+    has_other_sim = bool(vacask_bin or spectre_bin)
     checks = [
-        _ngspice(binary, probe),
-        _spectre(which("spectre"), env),
+        _ngspice(binary, probe, has_other_sim=has_other_sim),
+        _vacask(vacask_bin, v_probe),
+        _spectre(spectre_bin, env),
         _rnl(which("rnl")),
         _matplotlib(importer),
         _osdi(env, root),
@@ -81,8 +88,42 @@ def _probe_ngspice(binary: str) -> tuple[int | None, bool]:
     return _ngspice_version(binary), _ngspice_has_osdi(binary)
 
 
-def _ngspice(binary: str | None, probe) -> Check:
+def _probe_vacask(binary: str) -> tuple[str | None, bool]:
+    from averif.sim.vacask import probe_vacask
+
+    return probe_vacask(binary)
+
+
+def _vacask(binary: str | None, probe) -> Check:
     if not binary:
+        return Check(
+            "vacask",
+            "WARN",
+            "not on PATH",
+            "optional. Install VACASK 0.4+ (with Cadnip foreign parsers) and put it on PATH.",
+        )
+    version, cadnip = probe(binary)
+    cadnip_text = "yes" if cadnip else "no"
+    detail = f"{version or 'unknown'} ({binary}), CADNIP: {cadnip_text}"
+    if not cadnip:
+        return Check(
+            "vacask",
+            "WARN",
+            detail,
+            "Install VACASK 0.4+ or rebuild with -DCADNIP_PARSERS=ON to run portable .cir decks.",
+        )
+    return Check("vacask", "OK", detail)
+
+
+def _ngspice(binary: str | None, probe, *, has_other_sim: bool = False) -> Check:
+    if not binary:
+        if has_other_sim:
+            return Check(
+                "ngspice",
+                "WARN",
+                "not on PATH (another simulator is available)",
+                "optional when using vacask/spectre. Install ngspice 42 or newer to run ngspice checks.",
+            )
         return Check(
             "ngspice",
             "FAIL",

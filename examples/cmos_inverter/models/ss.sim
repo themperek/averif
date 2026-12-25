@@ -1,0 +1,15 @@
+// Generic Level-1 MOS models - slow corner (ss) for VACASK.
+load "spice/mos1.osdi"
+
+model nch sp_mos1 (type=1 vto=0.50 kp=100u lambda=0.045 gamma=0.4 phi=0.7 tox=1e-7 cj=1.1e-4 cgdo=2e-11 cgso=2e-11 kf=1e-25 af=1)
+model pch sp_mos1 (type=-1 vto=-0.50 kp=33u lambda=0.055 gamma=0.4 phi=0.7 tox=1e-7 cj=1.1e-4 cgdo=2e-11 cgso=2e-11 kf=1e-25 af=1)
+
+subckt nch_mos (d g s b)
+  parameters w=4u l=2u $mfactor=1
+  m1 (d g s b) nch w=w l=l $mfactor=$mfactor
+ends
+
+subckt pch_mos (d g s b)
+  parameters w=8u l=2u $mfactor=1
+  m1 (d g s b) pch w=w l=l $mfactor=$mfactor
+ends

@@ -26,21 +26,37 @@ jobs:
       options: --user root
     env:
       PIP_BREAK_SYSTEM_PACKAGES: "1"
+      VACASK_VERSION: "0.4"
     steps:
       - uses: actions/checkout@v4
-      - run: echo "/foss/tools/ngspice/bin:/foss/tools/openvaf/bin" >> "$GITHUB_PATH"
-      - run: python3 --version; ngspice -v | head -n 3; openvaf-r --version
+
+      - name: Install VACASK (with Cadnip parsers and matching openvaf-r / OSDI 0.5)
+        run: |
+          mkdir -p /opt/vacask
+          curl -fsSL "https://codeberg.org/arpadbuermen/VACASK/releases/download/_${VACASK_VERSION}/vacask_${VACASK_VERSION}_linux-x86_64.tar.gz" \
+            | tar -xz --no-same-owner --strip-components=1 -C /opt/vacask
+          # Put /opt/vacask/bin first so VACASK 0.4 and its OSDI 0.5 openvaf-r take
+          # precedence over older binaries in the container; ngspice-47 loads OSDI 0.5 too.
+          echo "/opt/vacask/bin:/foss/tools/ngspice/bin:/foss/tools/openvaf/bin" >> "$GITHUB_PATH"
+
+      - run: |
+          python3 --version
+          ngspice -v | head -n 3
+          vacask --help | head -n 8
+          openvaf-r --version
+
       - run: python3 -m pip install --ignore-installed -e ".[dev]"
 
-      - name: Compile IHP OSDI models (psp103)
+      - name: Compile IHP OSDI models (psp103, shared by ngspice and VACASK)
         run: |
           mkdir -p examples/pdk/ihp_sg13g2/osdi
           for m in psp103 psp103_nqs; do
             openvaf-r -D__NGSPICE__ --target_cpu generic -o examples/pdk/ihp_sg13g2/osdi/$m.osdi examples/pdk/ihp_sg13g2/verilog-a/psp103/$m.va
           done
 
-      - name: Smoke-test ngspice + OSDI
-        working-directory: examples/pdk/ihp_sg13g2
-        run: ngspice -b smoke_mos.cir
+      - name: Smoke-test ngspice + VACASK + OSDI
+        run: |
+          averif doctor
+          (cd examples/pdk/ihp_sg13g2 && ngspice -b smoke_mos.cir)
 
-      - run: python3 -m nox
+      - run: python3 -m nox -s ci vacask
