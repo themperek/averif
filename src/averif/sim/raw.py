@@ -102,7 +102,7 @@ def _parse_header(header: str) -> tuple[dict[str, str], list[str]]:
         elif line.startswith("Variables:"):
             in_vars = True
         elif in_vars:
-            parts = line.lstrip().split("\t")
+            parts = line.strip().split()
             if parts and parts[0].isdigit() and len(parts) >= 2:
                 variables.append(parts[1].strip())
     if "nvars" not in meta or "npoints" not in meta:
@@ -121,7 +121,13 @@ def _pack_arrays(
 ) -> dict[str, Any]:
     x_name = variables[0] if variables else "x"
     plot = meta.get("plotname", "").lower()
-    if "operating" in plot:
+    npoints = values.shape[0] if values.ndim == 2 else (1 if values.size else 0)
+    is_op = npoints == 1 and (
+        "operating" in plot
+        or plot.strip() in {"op", "op analysis"}
+        or x_name.lower() not in {"time", "frequency", "freq", "sweep", "v-sweep", "i-sweep"}
+    )
+    if is_op:
         x_name = "op"
         x = np.array([0.0], dtype=float)
         start = 0

@@ -165,12 +165,14 @@ class RunStore:
         simulator: str,
         simulator_version: str,
         version_tag: str,
+        extra_files: dict[str, str] | None = None,
     ) -> tuple[str, dict[str, str], list[Path]]:
         inputs = collect_input_files(
             deck_text,
             deck_dir,
             seed_files=seed_files,
             search_paths=search_paths,
+            extra_texts=extra_files.values() if extra_files else None,
         )
         mapping: dict[str, str] = {}
         for path in inputs:
@@ -185,6 +187,7 @@ class RunStore:
             simulator=simulator,
             simulator_version=simulator_version,
             version_tag=version_tag,
+            extra_files=extra_files,
         )
         self.hash_cache.save()
         return digest, mapping, inputs
@@ -198,11 +201,16 @@ class RunStore:
         deck_text: str,
         inputs: dict[str, str],
         meta: dict[str, Any],
+        extra_files: dict[str, str] | None = None,
     ) -> SimRecord:
         """Write deck/meta into ``work_dir`` and register it in the sim index."""
         work_dir = Path(work_dir)
         work_dir.mkdir(parents=True, exist_ok=True)
         (work_dir / deck_name).write_text(deck_text, encoding="utf-8")
+        for rel_name, content in (extra_files or {}).items():
+            aux_path = work_dir / rel_name
+            aux_path.parent.mkdir(parents=True, exist_ok=True)
+            aux_path.write_text(content, encoding="utf-8")
         (work_dir / "inputs.json").write_text(
             json.dumps(inputs, indent=2, sort_keys=True) + "\n", encoding="utf-8"
         )

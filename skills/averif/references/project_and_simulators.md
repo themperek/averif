@@ -10,10 +10,10 @@ my_project/
 ├── design.toml             # (or designs/<name>/design.toml)
 ├── spec.py                 # Spec("...") + spec.check(...)
 ├── measures.py             # optional custom @measure functions
-├── dut/dut.cir             # untouched DUT (.subckt ... + optional * @RNL)
-├── tb/                     # native SPICE (.cir) or Spectre (.scs) testbenches
-├── analyses/               # native analysis statements (dcop.cir, ac.cir, ...)
-├── models/                 # corner wrappers (tt.cir/ss.cir/ff.cir or .scs)
+├── dut/dut.cir             # untouched DUT (.subckt ... + optional * @RNL; or dut.sim for native VACASK)
+├── tb/                     # native SPICE (.cir), VACASK (.sim), or Spectre (.scs) testbenches
+├── analyses/               # native analysis statements (dcop.cir, ac.sim, stb.scs, ...)
+├── models/                 # corner wrappers (.cir / .sim / .scs)
 └── tests/test_measures.py  # fast SyntheticContext unit tests
 ```
 
@@ -24,11 +24,15 @@ my_project/
 name = "my_amp"
 
 [simulator]
-default = "ngspice"          # ngspice | spectre | fake
+default = "ngspice"          # ngspice | vacask | spectre | fake
 # setup = "~/sim_setup.sh"   # optional shell script sourced before launch
 max_jobs = 1                 # shared concurrency limit
 slots_dir = "~/.averif/slots"
 timeout = 600                # seconds per process; 0 disables averif's limit
+
+[simulator.vacask]
+# num_threads = 1
+# blas_threads = 1
 
 [simulator.spectre]
 # verilog_a = ["va/model.va"]
@@ -46,6 +50,11 @@ ff = "models/ff.scs"
 tt = "models/tt.cir"
 ss = "models/ss.cir"
 ff = "models/ff.cir"
+
+[corners.vacask.files]       # optional VACASK-native corner wrappers (.sim)
+tt = "models/tt.sim"
+ss = "models/ss.sim"
+ff = "models/ff.sim"
 
 [store]
 path = "store"
@@ -67,7 +76,8 @@ netlist = "dut/dut.cir"
 
 [testbenches]
 tb_ac   = "tb/ac_op.cir"
-tb_stb  = "tb/stb_tian.cir"  # portable Tian loop-gain bench (ngspice + Spectre)
+tb_stb  = "tb/stb_tian.cir"  # portable Tian loop-gain bench (ngspice + VACASK + Spectre)
+# tb_stb = "tb/stb.sim"      # VACASK-native acstb (auto-routed to vacask; no CADNIP needed if DUT is .sim)
 # tb_stb = "tb/stb.scs"      # Spectre-native stb/iprobe (auto-routed to spectre)
 
 [analyses]
@@ -92,10 +102,11 @@ cload = "1p"
 ## `{name}` Substitution & Simulator Rules
 
 - Only plain identifier `{name}` placeholders are substituted (params from `design.toml` + resolved roles + `temperature`). No Jinja2 expressions or conditionals.
-- **Portable `.cir` testbenches** run on both `ngspice` and `Spectre` (`simulator lang=spice` wrapper is added automatically by the Spectre adapter).
+- **Portable `.cir` testbenches** run on `ngspice`, `vacask` (VACASK 0.4+ with Cadnip foreign parsers), and `Spectre` (`simulator lang=spice` wrapper is added automatically by the Spectre adapter).
 - **Inside SPICE `.subckt` definitions**, avoid `{param}` braces on element values (e.g. write `Ibias vdd nbias ibias`, not `{ibias}`) — Spectre rejects braced subcircuit parameter references inside `simulator lang=spice`.
-- **Spectre-only `.scs` benches** (such as `stb` with `iprobe`) are automatically routed to `spectre`; under `--sim ngspice` they are honestly marked `NOT_EVALUATED`.
-- **ngspice + OSDI (e.g., IHP SG13G2 PSP103VA):** unquoted `pre_osdi` paths; compiled `.osdi` files live in `examples/pdk/ihp_sg13g2/osdi/` or `$AVERIF_OSDI_DIR`.
+- **Native `.sim` benches** (such as VACASK `acstb`) are automatically routed to `vacask`.
+- **Spectre-only `.scs` benches** (such as `stb` with `iprobe`) are automatically routed to `spectre`; under `--sim ngspice` or `--sim vacask` they are honestly marked `NOT_EVALUATED`.
+- **ngspice / VACASK + OSDI (e.g., IHP SG13G2 PSP103VA):** compiled `.osdi` files live in `examples/pdk/ihp_sg13g2/osdi/` or `$AVERIF_OSDI_DIR`; compiling with VACASK 0.4's bundled `openvaf-r` (OSDI 0.5) produces a single shared `osdi/` directory usable by both `ngspice-47` and `vacask 0.4`.
 - **Spectre + Verilog-A:** configure `[simulator.spectre].verilog_a = ["va/model.va"]` (emits `ahdl_include` automatically) or include in corner `.scs` files (`TYPE` on the **model** card, not the instance); compiled AHDL cache is shared in `store/ahdlcmi/`.
 - **Spectre save modes & bus names:** selective `save=[...]` is the default (angle-bracket bus nets like `"pixel.trimbit<0>"` are escaped automatically to `\<0\>` in `top.scs` and read back unescaped). For full-net debugging, `save=["allpub"]` emits `saveOptions options save=allpub` (public schematic nets, smaller PSF) and `save=["all"]` / `save=["*"]` emits `save=all`.
 - **Spectre chunked Monte Carlo:** non-bisect MC checks group draws into chunks of `MonteCarlo.chunk` (default `25`) using `numruns=<chunk> firstrun=<start>`, producing bit-exact realizations per sample while cutting Spectre startup overhead. Bisection (`ctx.bisect()`) automatically runs single-draw (`numruns=1`) so trial parameters never waste extra draws.

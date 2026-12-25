@@ -211,14 +211,16 @@ Flat `design.toml` still works for single-design projects. Sequential edits
 plus labels remain fine; content-addressed decks under `store/` retain the
 exact netlists that ran.
 
-### 8. Cross-simulator correlation (ngspice ↔ Spectre)
+### 8. Cross-simulator correlation (ngspice ↔ VACASK ↔ Spectre)
 
-Because portable `.cir` testbenches and analysis templates run on both engines,
-you can iterate quickly on ngspice and cross-check signoff against Spectre on
+Because portable `.cir` testbenches and analysis templates run on all three
+engines (ngspice, VACASK 0.4+ with Cadnip, and Spectre), you can iterate
+quickly on open-source simulators and cross-check signoff against Spectre on
 the same `spec.py`:
 
 ```bash
 averif run --profile opt --sim ngspice --as ng_opt
+averif run --profile opt --sim vacask --as vk_opt
 averif run --profile opt --sim spectre --as sp_opt
 averif compare ng_opt sp_opt
 ```
@@ -291,4 +293,4 @@ Quirks worth knowing: sweep exit ≠ 0 when any grid point fails (use `;` instea
 - [`architecture.md`](architecture.md) — CLI (§13), tags (§7.1), milestones (§18)
 - [`user_guide.md`](user_guide.md) — install, init, run
 - [`../examples/README.md`](../examples/README.md) — inverter, OTA, comparator, and pixel layouts
-- [`../AGENTS.md`](../AGENTS.md) — doc map + Spectre / ngspice ops
+- [`../AGENTS.md`](../AGENTS.md) — doc map + Spectre / ngspice / VACASK ops

@@ -16,11 +16,12 @@ DEFAULT_TIMEOUT_S = 600
 
 _TOP_KEYS = frozenset({"project", "simulator", "corners", "store", "simulation", "units"})
 _PROJECT_KEYS = frozenset({"name", "description"})
-_SIMULATOR_KEYS = frozenset({"default", "setup", "max_jobs", "timeout", "slots_dir", "ngspice", "spectre", "fake"})
+_SIMULATOR_KEYS = frozenset({"default", "setup", "max_jobs", "timeout", "slots_dir", "ngspice", "spectre", "vacask", "fake"})
 _NGSPICE_KEYS = frozenset({"binary", "options", "num_threads"})
 _SPECTRE_KEYS = frozenset({"binary", "options", "rawfmt", "verilog_a", "license_check", "license_check_timeout"})
+_VACASK_KEYS = frozenset({"binary", "options", "num_threads", "blas_threads"})
 _FAKE_KEYS = frozenset({"model"})
-_CORNERS_KEYS = frozenset({"default", "files", "ngspice", "spectre"})
+_CORNERS_KEYS = frozenset({"default", "files", "ngspice", "spectre", "vacask"})
 _STORE_KEYS = frozenset({"path"})
 _SIMULATION_KEYS = frozenset({"save"})
 
@@ -48,9 +49,14 @@ class ProjectConfig(BaseModel):
     spectre_options: dict[str, str] = Field(default_factory=dict)
     spectre_rawfmt: str = "psfbin"
     spectre_verilog_a: list[Path] = Field(default_factory=list)
+    vacask_binary: str = "vacask"
+    vacask_options: dict[str, str] = Field(default_factory=dict)
+    vacask_num_threads: int | None = None
+    vacask_blas_threads: int | None = None
     corners_default: list[str] = Field(default_factory=lambda: [NOMINAL_CORNER])
     corner_files: dict[str, Path] = Field(default_factory=dict)
     ngspice_corner_files: dict[str, Path] = Field(default_factory=dict)
+    vacask_corner_files: dict[str, Path] = Field(default_factory=dict)
     # Set only by [simulator.fake] model = "ota" | "comparator".
     fake_model: str | None = None
     # Nets or roles `simulate` keeps when the caller passes no save list.
@@ -62,12 +68,15 @@ class ProjectConfig(BaseModel):
         """Return the corner deck, or None when this project has no corner files."""
         if simulator == "ngspice" and corner in self.ngspice_corner_files:
             return self.ngspice_corner_files[corner]
+        if simulator == "vacask" and corner in self.vacask_corner_files:
+            return self.vacask_corner_files[corner]
         if corner in self.corner_files:
             return self.corner_files[corner]
         if (
             corner == NOMINAL_CORNER
             and not self.corner_files
             and not self.ngspice_corner_files
+            and not self.vacask_corner_files
         ):
             return None
         raise ConfigError(f"{self.root / 'project.toml'}: unknown corner {corner!r}")
@@ -144,6 +153,8 @@ def load_project_config(root: Path) -> ProjectConfig:
     check_timeout = spectre.get("license_check_timeout", 1800)
     if type(check_timeout) is not int or check_timeout < 1:
         raise ConfigError(f"{path}: simulator.spectre.license_check_timeout must be a positive integer")
+    vacask = _table(path, simulator, "vacask", "simulator.vacask")
+    _check_keys(path, "simulator.vacask", vacask, _VACASK_KEYS)
     fake = _table(path, simulator, "fake", "simulator.fake")
     _check_keys(path, "simulator.fake", fake, _FAKE_KEYS)
 
@@ -151,6 +162,7 @@ def load_project_config(root: Path) -> ProjectConfig:
     corners = _table(path, data, "corners", "corners")
     _check_keys(path, "corners", corners, _CORNERS_KEYS)
     corners_ngspice = _table(path, corners, "ngspice", "corners.ngspice")
+    corners_vacask = _table(path, corners, "vacask", "corners.vacask")
     store = _table(path, data, "store", "store")
     _check_keys(path, "store", store, _STORE_KEYS)
     simulation = _table(path, data, "simulation", "simulation")
@@ -169,7 +181,8 @@ def load_project_config(root: Path) -> ProjectConfig:
 
     corner_files = file_map(corners, "corners")
     ngspice_corner_files = file_map(corners_ngspice, "corners.ngspice")
-    if corners_omitted and not corner_files and not ngspice_corner_files:
+    vacask_corner_files = file_map(corners_vacask, "corners.vacask")
+    if corners_omitted and not corner_files and not ngspice_corner_files and not vacask_corner_files:
         corners_default = [NOMINAL_CORNER]
     else:
         corners_default = [str(item) for item in corners.get("default", ["tt"])]
@@ -218,9 +231,26 @@ def load_project_config(root: Path) -> ProjectConfig:
         spectre_options=_options_map(path, spectre, "simulator.spectre"),
         spectre_rawfmt=str(spectre.get("rawfmt", "psfbin")),
         spectre_verilog_a=spectre_verilog_a,
+        vacask_binary=str(vacask.get("binary", "vacask")),
+        vacask_options=_options_map(path, vacask, "simulator.vacask"),
+        vacask_num_threads=(
+            None
+            if vacask.get("num_threads") is None
+            else _positive_int(
+                path, vacask.get("num_threads"), "simulator.vacask.num_threads"
+            )
+        ),
+        vacask_blas_threads=(
+            None
+            if vacask.get("blas_threads") is None
+            else _positive_int(
+                path, vacask.get("blas_threads"), "simulator.vacask.blas_threads"
+            )
+        ),
         corners_default=corners_default,
         corner_files=corner_files,
         ngspice_corner_files=ngspice_corner_files,
+        vacask_corner_files=vacask_corner_files,
         fake_model=fake_model,
         simulation_save=_save_list(path, simulation),
         units=dict(units),

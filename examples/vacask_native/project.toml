@@ -1,0 +1,14 @@
+[project]
+name = "vacask_native"
+
+[simulator]
+default = "vacask"
+max_jobs = 2
+slots_dir = "~/.averif/slots"
+
+[simulator.vacask]
+num_threads = 1
+blas_threads = 1
+
+[store]
+path = "store"

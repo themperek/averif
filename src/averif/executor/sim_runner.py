@@ -150,6 +150,7 @@ class SimExecutor:
             simulator=self.adapter.name,
             simulator_version=self.adapter.version(),
             version_tag=self.adapter.version_tag,
+            extra_files=rendered.extra_files or None,
         )
 
         if not self.simulate:
@@ -239,6 +240,7 @@ class SimExecutor:
                 deck_name=rendered.filename,
                 deck_text=rendered.text,
                 inputs=inputs,
+                extra_files=rendered.extra_files or None,
                 meta={
                     "analysis": request.analysis,
                     "corner": request.corner,
@@ -400,7 +402,7 @@ def _deck_path(work_dir: Path, filename: str) -> Path:
     path = work_dir / filename
     if path.is_file():
         return path
-    for name in ("top.cir", "top.scs", "fake_request.json"):
+    for name in ("top.cir", "top.scs", "top.sim", "fake_request.json"):
         alt = work_dir / name
         if alt.is_file():
             return alt

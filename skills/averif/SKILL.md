@@ -1,24 +1,24 @@
 ---
 name: averif
-description: Set up, run, debug, and extend analog circuit verification with averif (pure-Python specs and @measure functions over native SPICE/Spectre netlists on ngspice and Cadence Spectre). Use when the user gives you a SPICE/Spectre netlist to verify, asks to create or edit project.toml, design.toml, spec.py, measures.py, or testbenches, wants operating-point tables (run.oppoint), loop-gain stability (Tian or stb), Monte Carlo, PVT sweeps, scorecards, or asks how to use averif CLI/Python API. For drawing schematics with `@RNL` comment records in netlists, also use the companion `rnl` skill.
-compatibility: Requires `averif` installed in the active Python environment (`pip install averif`, which includes `matplotlib`) and `ngspice` (plus optionally Cadence `spectre` and `rnl` for schematics).
+description: Set up, run, debug, and extend analog circuit verification with averif (pure-Python specs and @measure functions over native SPICE/VACASK/Spectre netlists on ngspice, VACASK, and Cadence Spectre). Use when the user gives you a SPICE/VACASK/Spectre netlist to verify, asks to create or edit project.toml, design.toml, spec.py, measures.py, or testbenches, wants operating-point tables (run.oppoint), loop-gain stability (Tian, acstb, or stb), Monte Carlo, PVT sweeps, scorecards, or asks how to use averif CLI/Python API. For drawing schematics with `@RNL` comment records in netlists, also use the companion `rnl` skill.
+compatibility: Requires `averif` installed in the active Python environment (`pip install averif`, which includes `matplotlib`) and at least one simulator (`ngspice`, `vacask`, or Cadence `spectre`), plus optionally `rnl` for schematics.
 ---
 
 # averif — Analog Verification for Humans and AI Agents
 
-`averif` verifies analog circuits using **pure Python** (`spec.py` + `@measure`) driving **native SPICE / Spectre** netlists and testbenches, with deterministic content-addressed caching (`store/`) and publication-ready scorecards (`scorecard.md`, `scorecard.yaml`, `results.parquet`, `assets/`).
+`averif` verifies analog circuits using **pure Python** (`spec.py` + `@measure`) driving **native SPICE / VACASK / Spectre** netlists and testbenches, with deterministic content-addressed caching (`store/`) and publication-ready scorecards (`scorecard.md`, `scorecard.yaml`, `results.parquet`, `assets/`).
 
 > **Need exact options for the installed version?** Run:
 > - `averif guide [overview|cli|project|api|lib|all]`
 > - `averif list lib` (live catalog of built-in `averif.lib` measures)
 > - `averif <command> --help`
-> - `averif doctor` (checks `ngspice`, `spectre`, `rnl`, `matplotlib`, and OSDI models)
+> - `averif doctor` (checks `ngspice`, `vacask`, `spectre`, `rnl`, `matplotlib`, and OSDI models)
 
 ## Core Rules (Never Violate)
 
 1. **Zero AI tokens in the execution loop.** You draft/edit `project.toml`, `design.toml`, `spec.py`, `measures.py`, and testbenches, or read scorecards/logs to propose circuit edits. Never call an LLM from inside a measure or spec.
 2. **Pure-Python specs and measures.** Specs live in `spec.py` (`Spec`, `spec.check`); custom calculations are linear `@measure` functions in `measures.py` (or built-ins from `averif.lib`). Never invent YAML/TOML spec formats.
-3. **Native netlists with `{name}` substitution only.** Testbenches (`tb/*.cir`, `tb/*.scs`) and analysis templates (`analyses/*.cir`, `analyses/*.scs`) are plain SPICE/Spectre with identifier-only `{param}` / `{role}` substitution — never Jinja2.
+3. **Native netlists with `{name}` substitution only.** Testbenches (`tb/*.cir`, `tb/*.sim`, `tb/*.scs`) and analysis templates (`analyses/*.cir`, `analyses/*.sim`, `analyses/*.scs`) are plain SPICE/VACASK/Spectre with identifier-only `{param}` / `{role}` substitution — never Jinja2.
    - **Spectre portability inside `.subckt`:** in SPICE `.subckt` files that may run under Spectre (`simulator lang=spice`), write bare parameter names (`Ibias vdd nbias ibias`, not `{ibias}`).
 4. **Honest statuses.** Never silently clamp or invent numbers for failed/unconverged/cutoff circuits — return `invalid("clear reason")` so the check becomes `NOT_EVALUATED`.
 5. **Every custom `@measure` needs:** a concise docstring (LaTeX math ok), `run.mark_*` annotations where meaningful, and a fast `SyntheticContext` unit test in `tests/`.
@@ -26,13 +26,13 @@ compatibility: Requires `averif` installed in the active Python environment (`pi
 
 ## Workflow: "I Have This Netlist — Set Up and Verify It"
 
-Follow this sequence when a user hands you a circuit netlist (`*.cir` / `*.scs`):
+Follow this sequence when a user hands you a circuit netlist (`*.cir` / `*.sim` / `*.scs`):
 
 1. **Check the environment first:**
    ```bash
    averif doctor
    ```
-   Confirm which simulator(s) are available (`ngspice`, `spectre`) and whether PDK OSDI models are present.
+   Confirm which simulator(s) are available (`ngspice`, `vacask`, `spectre`) and whether PDK OSDI models are present.
 2. **Inspect the user's netlist:**
    - Identify `.subckt <name> <pins...>`, `.param` defaults, device models (Level-1 vs BSIM/PSP/PDK subcircuits), and supply/bias expectations.
    - Ask the user (or infer sensible defaults and state them clearly) for: supply voltage, bias/load conditions, target specs, and corner model paths.
@@ -65,7 +65,7 @@ Follow this sequence when a user hands you a circuit netlist (`*.cir` / `*.scs`)
    - Re-run measures on cached waveforms after editing `spec.py`/`measures.py`: `averif check` (defaults to `latest`, zero new sims).
    - Pin baselines and diff iterations: `averif keep --as v1`, edit, `averif run --as v2`, `averif compare v1 v2`.
    - Explore design parameters: `averif sweep [design] --vary ibias=10u:30u:5 --profile smoke`.
-   - Verify on both engines when portable `.cir` benches are used: `--sim ngspice` and `--sim spectre`.
+   - Verify across engines when portable `.cir` benches are used: `--sim ngspice`, `--sim vacask`, and `--sim spectre`.
 
 ## Campaigns, Characterization & Correlation (Without Shelling Out)
 
@@ -105,7 +105,7 @@ When installed via `averif skill install`, `references/cli.md` and `references/a
 | :--- | :--- | :--- |
 | [references/cli.md](references/cli.md) | `averif guide cli` | All CLI commands, flags, choices, and Python entry points |
 | [references/api.md](references/api.md) | `averif guide api` | Every built-in `averif.lib` measure, `Spec`, limits, `Context`, `Run`, `Wave`, `OpPoint`, `SyntheticContext` |
-| [references/project_and_simulators.md](references/project_and_simulators.md) | `averif guide project` | `project.toml`, `design.toml`, testbenches, ngspice/Spectre portability, Tian `stb`, RNL |
+| [references/project_and_simulators.md](references/project_and_simulators.md) | `averif guide project` | `project.toml`, `design.toml`, testbenches, ngspice/VACASK/Spectre portability, Tian `stb`, RNL |
 
 ## Session Retrospective & Framework Feedback
 

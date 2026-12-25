@@ -24,6 +24,7 @@ _INCLUDE = re.compile(
     ^\s*
     (?:
         (?:ahdl_)?include\s+(?P<q1>["'])(?P<p1>[^"']+)(?P=q1)
+      | load\s+(?P<q4>["'])(?P<p4>[^"']+)(?P=q4)
       | \.include\s+(?P<q2>["']?)(?P<p2>[^\s"']+)(?P=q2)
       | \.lib\s+(?P<q3>["']?)(?P<p3>[^\s"']+)(?P=q3)
     )
@@ -78,7 +79,7 @@ def find_includes(text: str) -> list[str]:
         match = _INCLUDE.match(stripped)
         if not match:
             continue
-        path = match.group("p1") or match.group("p2") or match.group("p3")
+        path = match.group("p1") or match.group("p2") or match.group("p3") or match.group("p4")
         if path:
             found.append(path)
     return found
@@ -105,6 +106,7 @@ def collect_input_files(
     *,
     seed_files: Iterable[Path] | None = None,
     search_paths: Iterable[Path] | None = None,
+    extra_texts: Iterable[str] | None = None,
 ) -> list[Path]:
     """Recursively collect files referenced from a rendered deck and seeds."""
     seen: set[Path] = set()
@@ -118,8 +120,12 @@ def collect_input_files(
             ordered.append(resolved)
             queue.append((resolved, None, resolved.parent))
 
+    resolved_deck_dir = Path(deck_dir).resolve()
     for ref in find_includes(deck_text):
-        queue.append((None, ref, Path(deck_dir).resolve()))
+        queue.append((None, ref, resolved_deck_dir))
+    for extra in extra_texts or ():
+        for ref in find_includes(extra):
+            queue.append((None, ref, resolved_deck_dir))
 
     search = [Path(p).resolve() for p in (search_paths or [])]
     while queue:
@@ -147,14 +153,17 @@ def simulation_hash(
     simulator: str,
     simulator_version: str,
     version_tag: str,
+    extra_files: dict[str, str] | None = None,
 ) -> str:
     """SHA-256 over rendered deck, input file hashes, and simulator identity."""
-    payload = {
+    payload: dict[str, object] = {
         "deck": deck_text,
         "inputs": {key: input_hashes[key] for key in sorted(input_hashes)},
         "simulator": simulator,
         "simulator_version": simulator_version,
         "version_tag": version_tag,
     }
+    if extra_files:
+        payload["extra_files"] = {key: extra_files[key] for key in sorted(extra_files)}
     blob = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(blob.encode()).hexdigest()

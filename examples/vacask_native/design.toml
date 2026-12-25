@@ -1,0 +1,25 @@
+name = "vacask_native"
+description = "Pure native VACASK (.sim) demo: RC low-pass AC + 2-pole op-amp acstb (no CADNIP, no PDK)"
+netlist = "dut/dut.sim"
+
+[testbenches]
+tb_ac  = "tb/ac.sim"
+tb_stb = "tb/stb.sim"
+
+[analyses]
+ac  = "tb_ac"
+stb = "tb_stb"
+
+[roles]
+output = "out"
+loop   = "loopGain"
+
+[parameters]
+rval = "1k"
+cval = "100n"
+gm1  = "1m"
+r1   = "100k"
+c1   = "100p"
+gm2  = "1m"
+r2   = "10k"
+c2   = "0.1p"

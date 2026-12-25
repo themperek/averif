@@ -231,7 +231,11 @@ def _engine_name(config: ProjectConfig, simulator: str | None) -> str:
 
 
 def _corner_name(config: ProjectConfig, corner: str | None) -> str:
-    known = set(config.corner_files) | set(config.ngspice_corner_files)
+    known = (
+        set(config.corner_files)
+        | set(config.ngspice_corner_files)
+        | set(config.vacask_corner_files)
+    )
     if not known:
         known.add(NOMINAL_CORNER)
     if corner is None:
@@ -315,13 +319,23 @@ def _rel(path: Path, root: Path | None) -> str:
 
 def _signal_sort(name: str) -> tuple[int, str]:
     lower = name.lower()
-    current = lower.startswith("i(") or "#branch" in lower or lower.endswith(":p")
+    current = (
+        lower.startswith("i(")
+        or "#branch" in lower
+        or lower.endswith(":p")
+        or ":flow(" in lower
+    )
     return (1 if current else 0, lower)
 
 
 def _unit_for(name: str) -> str:
     lower = name.lower()
-    if lower.startswith("i(") or "#branch" in lower or lower.endswith(":p"):
+    if (
+        lower.startswith("i(")
+        or "#branch" in lower
+        or lower.endswith(":p")
+        or ":flow(" in lower
+    ):
         return "A"
     return "V"
 

@@ -9,17 +9,20 @@ corners, MIM capacitors (`cap_cmim`), diodes, HBT, PSP Verilog-A / OSDI.
 ihp_sg13g2/
   tt.scs  ss.scs  ff.scs  mc.scs   # Spectre corners (generated)
   tt.cir  ss.cir  ff.cir  mc.cir   # ngspice corners (.lib sections)
+  tt.sim  ss.sim  ff.sim  mc.sim   # VACASK corners (generated)
   models/                          # ngspice libs (cornerMOSlv, diodes, …)
-  upstream/xyce/                   # Xyce Open-PDK sources → Spectre generator
+  upstream/xyce/                   # Xyce Open-PDK sources → Spectre & VACASK generators
   scripts/gen_spectre_corners.py
+  scripts/gen_vacask_corners.py
   verilog-a/psp103/                # PSP VA (Spectre ahdl_include / OpenVAF)
-  osdi/                            # compiled psp103*.osdi for ngspice
+  osdi/                            # compiled psp103*.osdi (shared by ngspice & VACASK)
 ```
 
 | Simulator | Corner entry | Device models |
 | :--- | :--- | :--- |
 | **Spectre** | `tt.scs` / `ss.scs` / `ff.scs` / `mc.scs` | Cadence ahdl `PSP103VA` (generated) |
 | **ngspice** | `tt.cir` / `ss.cir` / `ff.cir` / `mc.cir` | `models/cornerMOSlv.lib` + OSDI |
+| **VACASK** | `tt.sim` / `ss.sim` / `ff.sim` / `mc.sim` | `osdi/psp103.osdi` (generated from `upstream/xyce`) |
 
 Spectre `mc.scs` keeps tt-baked models × process scale multipliers (`statistics
 process`, σ from `models/sg13g2_moslv_stat.lib`) plus local mismatch matching
@@ -59,11 +62,13 @@ ngspice **does** use `models/cornerMOSlv.lib` directly via `tt.cir` etc.
 
 ```bash
 ./venv/bin/python examples/pdk/ihp_sg13g2/scripts/gen_spectre_corners.py
+./venv/bin/python examples/pdk/ihp_sg13g2/scripts/gen_vacask_corners.py
 ```
 
-## OSDI (ngspice)
+## OSDI (ngspice + VACASK)
 
-Compile once into this tree (image provides `openvaf-r`):
+Compile once into this tree. Using `openvaf-r` bundled with **VACASK 0.4** (OSDI 0.5)
+produces a single `osdi/` directory that works for **both** `ngspice-47` and `vacask 0.4`:
 
 ```bash
 mkdir -p examples/pdk/ihp_sg13g2/osdi

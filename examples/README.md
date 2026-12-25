@@ -13,25 +13,33 @@ The projects below are the runnable examples.
   in [`spec.py`](cmos_inverter/spec.py) / [`measures.py`](cmos_inverter/measures.py),
   with separate zoomed rise/fall `@figure` plots.
   This is the example featured in the root README.
+- **`vacask_native/`** — Minimal pure-native VACASK (`.sim`) demo (**no CADNIP,
+  no PDK, no OSDI, file-less `nominal` corner**). Uses VACASK's built-in
+  `resistor.osdi`/`capacitor.osdi` and `vccs` to run an RC low-pass AC sweep
+  (`BW1`, `lib.bandwidth_3db`) and a native `acstb` loop-gain stability bench
+  (`PM1`, `lib.phase_margin`) on any VACASK binary.
 - **`ota_full_flow/`** — Self-contained Level-1 5T OTA full-flow reference
   (`ota_5t` + `ota_5t_wide`, **no PDK / no OSDI required**). Exercises every
   portable SPICE analysis (`.op`, `.ac`, `.noise`, `.dc`, `.tran`, PSRR, CMRR,
-  local-mismatch MC bisection, `ctx.need`, `@figure`, `@analytic`) on **both**
-  `ngspice` and `spectre`, plus Spectre-native `stb`/`iprobe` (`tb/stb.scs`).
+  local-mismatch MC bisection, `ctx.need`, `@figure`, `@analytic`) across
+  `ngspice`, `vacask` (with Cadnip), and `spectre`, plus Spectre-native
+  `stb`/`iprobe` (`tb/stb.scs`).
   Backed by the dual-engine full-flow test suite in `tests/test_full_flow.py`.
 
 The IHP SG13G2 projects below use the Open PDK subset in `pdk/ihp_sg13g2/`.
-ngspice MOS needs compiled `osdi/psp103*.osdi`. `averif doctor` prints the
-`openvaf-r` commands. [iic-osic-tools](https://github.com/iic-jku/iic-osic-tools)
-provides that compiler. Spectre uses `ahdl_include`
-and does not need the OSDI files.
+ngspice and VACASK MOS models share one compiled `osdi/psp103*.osdi` directory
+(compiling with VACASK 0.4's bundled `openvaf-r`, OSDI 0.5, works for both
+`ngspice-47` and `vacask 0.4`). `averif doctor` prints the `openvaf-r`
+commands; [iic-osic-tools](https://github.com/iic-jku/iic-osic-tools) also
+ships `openvaf-r`. Spectre uses `ahdl_include` and does not need the OSDI
+files.
 
 For the smoke → sweep → signoff loop, see
 [`../docs/typical_workflow.md`](../docs/typical_workflow.md).
 
 1. **`pdk/ihp_sg13g2/`** — Minimal Open-PDK subset (LV MOS libs + PSP VA,
-   diodes, HBT, corner wrappers). ngspice MOS needs compiled
-   `osdi/psp103*.osdi` (`openvaf-r` from the container image; see root
+   diodes, HBT, corner wrappers for `.cir` ngspice, `.sim` VACASK, `.scs`
+   Spectre). ngspice and VACASK share compiled `osdi/psp103*.osdi` (see root
    `README.md` / PDK `README.md`). Spectre uses `ahdl_include` instead.
 2. **`ihp_ota_basic/`** — 5-transistor differential OTA (multi-design demo):
    - Layout: shared `dut/` / `tb/` / `analyses/` / `spec.py` / `project.toml`,

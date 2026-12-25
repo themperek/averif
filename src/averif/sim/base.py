@@ -61,6 +61,7 @@ class Rendered:
     filename: str
     seed_files: list[Path] = field(default_factory=list)
     search_paths: list[Path] = field(default_factory=list)
+    extra_files: dict[str, str] = field(default_factory=dict)
 
 
 class Simulator(Protocol):

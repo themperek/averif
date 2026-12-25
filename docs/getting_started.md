@@ -11,9 +11,10 @@ alone (no commercial licenses or PDK build required).
 averif doctor
 ```
 
-You need `ngspice: OK` (version 42+) and `matplotlib: OK`. Matplotlib is
-installed with averif (`pip install averif`). Warnings about `spectre`, `rnl`,
-or `osdi` are optional until you use Spectre, `@RNL` schematics, or the IHP
+You need `ngspice: OK` (version 42+) or `vacask: OK` (0.4+ with Cadnip for
+`.cir` decks) and `matplotlib: OK`. Matplotlib is installed with averif
+(`pip install averif`). Warnings about `spectre`, `vacask`, `rnl`, or `osdi`
+are optional until you use those simulators, `@RNL` schematics, or the IHP
 SG13G2 examples.
 
 ---
@@ -281,8 +282,8 @@ editor you prefer:
 
 ## Where to go next
 
-- [`docs/user_guide.md`](user_guide.md) — full `spec.py` reference, dual-engine
-  ngspice/Spectre usage, and Python API.
+- [`docs/user_guide.md`](user_guide.md) — full `spec.py` reference, multi-engine
+  ngspice/VACASK/Spectre usage, and Python API.
 - [`docs/measures.md`](measures.md) — writing custom `@measure` functions,
   `SyntheticContext`, and the full `averif.lib` catalog.
 - [`docs/typical_workflow.md`](typical_workflow.md) — smoke → optimize →

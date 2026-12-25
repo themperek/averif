@@ -282,7 +282,7 @@ def normalize_mos_op(
         return None
 
     dev_type = infer_mos_type(model, raw_name, lower, hint=hint)
-    id_val = abs(_pick(lower, ("ids", "id", "idrain"), 0.0))
+    id_val = abs(_pick(lower, ("ids", "id", "i_d", "idrain"), 0.0))
     vgs_val = abs(_pick(lower, ("vgs", "vgsi"), 0.0))
     vds_val = abs(_pick(lower, ("vds", "vdsi"), 0.0))
     vbs_val = _pick(lower, ("vbs", "vbsi"), 0.0)
